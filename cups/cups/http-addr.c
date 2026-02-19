@@ -220,7 +220,7 @@ httpAddrListen(http_addr_t *addr,	/* I - Address to bind to */
     */
 
     umask(mask);
-    chmod(addr->un.sun_path, 0140777);
+    fchmod(fd, 0140777);
   }
   else
 #endif /* AF_LOCAL */
