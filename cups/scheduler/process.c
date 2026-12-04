@@ -545,8 +545,15 @@ cupsdStartProcess(
   * Check the permissions of the command we are running...
   */
 
-  if (!realcommand || _cupsFileCheck(realcommand, _CUPS_FILE_CHECK_PROGRAM, !RunUser,
-                     cupsdLogFCMessage, job ? job->printer : NULL)) {
+  if (!realcommand)
+  {
+    cupsdLogMessage(CUPSD_LOG_ERROR, "Unable to resolve \"%s\" - %s.", command, strerror(errno));
+    return (0);
+  }
+
+  if (_cupsFileCheck(realcommand, _CUPS_FILE_CHECK_PROGRAM, !RunUser,
+                     cupsdLogFCMessage, job ? job->printer : NULL))
+  {
     free(realcommand);
     return (0);
   }
