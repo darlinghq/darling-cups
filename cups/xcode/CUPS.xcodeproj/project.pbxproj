@@ -130,6 +130,9 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		08B751A12C90C6B90050C9CD /* testLibCups.m in Sources */ = {isa = PBXBuildFile; fileRef = 08B751A02C90C6B90050C9CD /* testLibCups.m */; };
+		08B751A82C90DA880050C9CD /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
+		08B751A92C90DA880050C9CD /* libcups.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		270696001CADF3E200FFE5FB /* array.c in Sources */ = {isa = PBXBuildFile; fileRef = 72220EB81333056300FCA411 /* array.c */; };
 		270696021CADF3E200FFE5FB /* auth.c in Sources */ = {isa = PBXBuildFile; fileRef = 72220EBB1333056300FCA411 /* auth.c */; };
 		270696071CADF3E200FFE5FB /* debug.c in Sources */ = {isa = PBXBuildFile; fileRef = 72220ED1133305BB00FCA411 /* debug.c */; };
@@ -263,20 +266,16 @@
 		271286611CC1309000E517C7 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5D1926750C000F61D3 /* Security.framework */; };
 		271286621CC1309000E517C7 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5E1926750C000F61D3 /* SystemConfiguration.framework */; };
 		271286691CC130C700E517C7 /* tlscheck.c in Sources */ = {isa = PBXBuildFile; fileRef = 271286681CC130BD00E517C7 /* tlscheck.c */; };
-		271286731CC1310E00E517C7 /* libcupsimage_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 724FA70F1CC03A490092477B /* libcupsimage_static.a */; };
-		271286741CC1310E00E517C7 /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
 		271286751CC1310E00E517C7 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E5136B64AF00836530 /* CoreFoundation.framework */; };
 		271286761CC1310E00E517C7 /* Kerberos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E6136B64B000836530 /* Kerberos.framework */; };
 		271286771CC1310E00E517C7 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E7136B64B000836530 /* Security.framework */; };
 		271286781CC1310E00E517C7 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E8136B64B000836530 /* SystemConfiguration.framework */; };
 		2712867E1CC1311D00E517C7 /* rasterbench.c in Sources */ = {isa = PBXBuildFile; fileRef = 2712866A1CC130FF00E517C7 /* rasterbench.c */; };
-		2712868D1CC13DC000E517C7 /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
 		2712868E1CC13DC000E517C7 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E5136B64AF00836530 /* CoreFoundation.framework */; };
 		2712868F1CC13DC000E517C7 /* Kerberos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E6136B64B000836530 /* Kerberos.framework */; };
 		271286901CC13DC000E517C7 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E7136B64B000836530 /* Security.framework */; };
 		271286911CC13DC000E517C7 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E8136B64B000836530 /* SystemConfiguration.framework */; };
 		271286971CC13DEA00E517C7 /* checkpo.c in Sources */ = {isa = PBXBuildFile; fileRef = 271286831CC13D9600E517C7 /* checkpo.c */; };
-		2712869E1CC13DF100E517C7 /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
 		2712869F1CC13DF100E517C7 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E5136B64AF00836530 /* CoreFoundation.framework */; };
 		271286A01CC13DF100E517C7 /* Kerberos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E6136B64B000836530 /* Kerberos.framework */; };
 		271286A11CC13DF100E517C7 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E7136B64B000836530 /* Security.framework */; };
@@ -442,7 +441,6 @@
 		276683E21337B29C000D33D0 /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
 		276683E51337B2BE000D33D0 /* libcupsimage.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72F75A611336F9A3004BB496 /* libcupsimage.dylib */; };
 		276683FA1337F7A9000D33D0 /* ipptool.c in Sources */ = {isa = PBXBuildFile; fileRef = 276683F91337F7A9000D33D0 /* ipptool.c */; };
-		276683FD1337F7B8000D33D0 /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
 		2767FC5219266A36000F61D3 /* testdest.c in Sources */ = {isa = PBXBuildFile; fileRef = 2767FC5119266A36000F61D3 /* testdest.c */; };
 		2767FC57192674C4000F61D3 /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
 		2767FC58192674E0000F61D3 /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
@@ -908,11 +906,48 @@
 		72D53A3A15B492FA003F877F /* libpam.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72D53A3915B492FA003F877F /* libpam.dylib */; };
 		72D53A3B15B4930A003F877F /* GSS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 72D53A2915B49110003F877F /* GSS.framework */; };
 		72D53A3C15B4930A003F877F /* Kerberos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 278C58E6136B64B000836530 /* Kerberos.framework */; };
+		72F7266A299F1FB200AEC76A /* libManagedConfigurationFiles.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 72F72669299F1FB200AEC76A /* libManagedConfigurationFiles.tbd */; };
 		72F75A5C1336F988004BB496 /* cupstestppd.c in Sources */ = {isa = PBXBuildFile; fileRef = 72F75A5B1336F988004BB496 /* cupstestppd.c */; };
 		72F75A671336FA38004BB496 /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
+		AA08F6E627FF5BA600013FEE /* GSS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E427063AA4001035DA /* GSS.framework */; };
+		AA08F6E727FF5BAD00013FEE /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E027063A66001035DA /* libiconv.tbd */; };
+		AA2A5FA9278F7F8A00663DA7 /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
+		AA2A5FAA278F802A00663DA7 /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
+		AA2A5FAD278F805700663DA7 /* libcups.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 72220EAE1333047D00FCA411 /* libcups.dylib */; };
+		AA3880C8270638DD001035DA /* ipp.c in Sources */ = {isa = PBXBuildFile; fileRef = 7243790A1333E4E3009631B9 /* ipp.c */; };
+		AA3880C9270638DD001035DA /* network.c in Sources */ = {isa = PBXBuildFile; fileRef = 7243790B1333E4E3009631B9 /* network.c */; };
+		AA3880CA270638DD001035DA /* snmp-supplies.c in Sources */ = {isa = PBXBuildFile; fileRef = 7243790C1333E4E3009631B9 /* snmp-supplies.c */; };
+		AA3880CB270638DD001035DA /* runloop.c in Sources */ = {isa = PBXBuildFile; fileRef = 724379121333E516009631B9 /* runloop.c */; };
+		AA3880D627063991001035DA /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
+		AA3880D727063A1E001035DA /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC591926750C000F61D3 /* CoreFoundation.framework */; };
+		AA3880D827063A2A001035DA /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5D1926750C000F61D3 /* Security.framework */; };
+		AA3880DA27063A3E001035DA /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880D927063A3E001035DA /* libresolv.tbd */; };
+		AA3880DB27063A48001035DA /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5E1926750C000F61D3 /* SystemConfiguration.framework */; };
+		AA3880DD27063A58001035DA /* Kerberos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880DC27063A58001035DA /* Kerberos.framework */; };
+		AA3880DF27063A60001035DA /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880DE27063A60001035DA /* libz.tbd */; };
+		AA3880E127063A66001035DA /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E027063A66001035DA /* libiconv.tbd */; };
+		AA3880E327063A70001035DA /* libgssapi_krb5.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E227063A6F001035DA /* libgssapi_krb5.tbd */; };
+		AA3880E527063AA4001035DA /* GSS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E427063AA4001035DA /* GSS.framework */; };
+		AAF7F0B929F1BB11009E973D /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5E1926750C000F61D3 /* SystemConfiguration.framework */; };
+		AAF7F0BA29F1BB18009E973D /* GSS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E427063AA4001035DA /* GSS.framework */; };
+		DC887C3D2B056FC200B7A8E5 /* libcups_static.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 72A4332F155844CF002E172D /* libcups_static.a */; };
+		DC887C3E2B056FDA00B7A8E5 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5D1926750C000F61D3 /* Security.framework */; };
+		DC887C3F2B056FE400B7A8E5 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E027063A66001035DA /* libiconv.tbd */; };
+		DC887C402B056FEC00B7A8E5 /* libresolv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880D927063A3E001035DA /* libresolv.tbd */; };
+		DC887C412B056FF300B7A8E5 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880DE27063A60001035DA /* libz.tbd */; };
+		DC887C422B056FF900B7A8E5 /* GSS.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA3880E427063AA4001035DA /* GSS.framework */; };
+		DC887C432B05700600B7A8E5 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC591926750C000F61D3 /* CoreFoundation.framework */; };
+		DC887C442B05700F00B7A8E5 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2767FC5E1926750C000F61D3 /* SystemConfiguration.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		08B751AA2C90DA880050C9CD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 72220EAD1333047D00FCA411;
+			remoteInfo = libcups;
+		};
 		270CCDB1135E3CDE00007BE2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
@@ -1480,20 +1515,6 @@
 			remoteGlobalIDString = 274FF6891333B1C400317ECB;
 			remoteInfo = libcups_static;
 		};
-		2712866F1CC1310E00E517C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 274FF6891333B1C400317ECB;
-			remoteInfo = libcups_static;
-		};
-		271286891CC13DC000E517C7 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 274FF6891333B1C400317ECB;
-			remoteInfo = libcups_static;
-		};
 		2712869A1CC13DF100E517C7 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
@@ -1928,13 +1949,6 @@
 			remoteGlobalIDString = 72F75A601336F9A3004BB496;
 			remoteInfo = libcupsimage;
 		};
-		276683FB1337F7B3000D33D0 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 72220EAD1333047D00FCA411;
-			remoteInfo = libcups;
-		};
 		276683FE1337F7C5000D33D0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
@@ -2362,9 +2376,55 @@
 			remoteGlobalIDString = 72F75A511336F950004BB496;
 			remoteInfo = cupstestppd;
 		};
+		AA2A5FA5278F7ED300663DA7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 724FA7411CC03ACC0092477B;
+			remoteInfo = libcupscgi;
+		};
+		AA2A5FAB278F803100663DA7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 72220EAD1333047D00FCA411;
+			remoteInfo = libcups;
+		};
+		AA2A5FAE278F805D00663DA7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 72220EAD1333047D00FCA411;
+			remoteInfo = libcups;
+		};
+		AA2A5FB2278F829A00663DA7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 724FA7411CC03ACC0092477B;
+			remoteInfo = libcupscgi;
+		};
+		AA56E18226FD1867008E2A55 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 72BF96371333042100B1EAD7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 72220EAD1333047D00FCA411;
+			remoteInfo = libcups;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		08B751AC2C90DA880050C9CD /* Embed Libraries */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				08B751A92C90DA880050C9CD /* libcups.dylib in Embed Libraries */,
+			);
+			name = "Embed Libraries";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		270CCDA5135E3C9E00007BE2 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -3166,11 +3226,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 1;
 		};
+		AA3880CE270638DD001035DA /* CopyFiles */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = /usr/share/man/man1/;
+			dstSubfolderSpec = 0;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 1;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		08B7519E2C90C6B90050C9CD /* TestLibCups.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TestLibCups.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		08B751A02C90C6B90050C9CD /* testLibCups.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = testLibCups.m; sourceTree = "<group>"; };
 		2706965A1CADF3E200FFE5FB /* libcups_ios.a */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libcups_ios.a; sourceTree = BUILT_PRODUCTS_DIR; };
-		270B267D17F5C06700C8A3A9 /* tls-darwin.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "tls-darwin.c"; path = "../cups/tls-darwin.c"; sourceTree = "<group>"; };
+		270B267D17F5C06700C8A3A9 /* tls-darwin.c */ = {isa = PBXFileReference; indentWidth = 1; lastKnownFileType = sourcecode.c.c; name = "tls-darwin.c"; path = "../cups/tls-darwin.c"; sourceTree = "<group>"; };
 		270B267E17F5C06700C8A3A9 /* tls-gnutls.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "tls-gnutls.c"; path = "../cups/tls-gnutls.c"; sourceTree = "<group>"; };
 		270B268117F5C5D600C8A3A9 /* tls-sspi.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "tls-sspi.c"; path = "../cups/tls-sspi.c"; sourceTree = "<group>"; };
 		270CCDA7135E3C9E00007BE2 /* testmime */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = testmime; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -3312,6 +3383,7 @@
 		27A0347B1A8BDB1300650675 /* lpadmin */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = lpadmin; sourceTree = BUILT_PRODUCTS_DIR; };
 		27D3037D134148CB00F022B1 /* libcups2.def */ = {isa = PBXFileReference; lastKnownFileType = text; name = libcups2.def; path = ../cups/libcups2.def; sourceTree = "<group>"; };
 		27F89DA21B3AC43B00E5A4B7 /* testraster.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = testraster.c; path = ../cups/testraster.c; sourceTree = "<group>"; };
+		3E8839B22D30E5D200DF259E /* cups.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = cups.xctestplan; sourceTree = "<group>"; };
 		720DD6C21358FD5F0064AA82 /* snmp */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = snmp; sourceTree = BUILT_PRODUCTS_DIR; };
 		720DD6D21358FDDE0064AA82 /* snmp.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = snmp.c; path = ../backend/snmp.c; sourceTree = "<group>"; };
 		720E854120164E7A00C6C411 /* ipp-file.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = "ipp-file.c"; path = "../cups/ipp-file.c"; sourceTree = "<group>"; };
@@ -3611,6 +3683,7 @@
 		72E65BE018DCA35700097E89 /* INSTALL.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = INSTALL.md; path = ../INSTALL.md; sourceTree = "<group>"; };
 		72E65BE218DCA35700097E89 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = "<group>"; };
 		72E65BE318DCA35700097E89 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = README.md; path = ../README.md; sourceTree = "<group>"; };
+		72F72669299F1FB200AEC76A /* libManagedConfigurationFiles.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libManagedConfigurationFiles.tbd; path = usr/local/lib/libManagedConfigurationFiles.tbd; sourceTree = SDKROOT; };
 		72F75A521336F950004BB496 /* cupstestppd */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = cupstestppd; sourceTree = BUILT_PRODUCTS_DIR; };
 		72F75A5B1336F988004BB496 /* cupstestppd.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = cupstestppd.c; path = ../systemv/cupstestppd.c; sourceTree = "<group>"; };
 		72F75A611336F9A3004BB496 /* libcupsimage.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libcupsimage.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -3620,9 +3693,24 @@
 		72F7F1D719D1C0CC00870B09 /* org.cups.usb-quirks */ = {isa = PBXFileReference; lastKnownFileType = text; name = "org.cups.usb-quirks"; path = "../backend/org.cups.usb-quirks"; sourceTree = "<group>"; };
 		72FC29CF1A37A1CA00BDF935 /* usb-libusb.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "usb-libusb.c"; path = "../backend/usb-libusb.c"; sourceTree = "<group>"; };
 		72FC29D01A37A1CA00BDF935 /* usb-unix.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = "usb-unix.c"; path = "../backend/usb-unix.c"; sourceTree = "<group>"; };
+		AA3880D2270638DD001035DA /* ipp_static */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = ipp_static; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA3880D927063A3E001035DA /* libresolv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libresolv.tbd; path = usr/lib/libresolv.tbd; sourceTree = SDKROOT; };
+		AA3880DC27063A58001035DA /* Kerberos.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Kerberos.framework; path = System/Library/Frameworks/Kerberos.framework; sourceTree = SDKROOT; };
+		AA3880DE27063A60001035DA /* libz.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
+		AA3880E027063A66001035DA /* libiconv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libiconv.tbd; path = usr/lib/libiconv.tbd; sourceTree = SDKROOT; };
+		AA3880E227063A6F001035DA /* libgssapi_krb5.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libgssapi_krb5.tbd; path = usr/lib/libgssapi_krb5.tbd; sourceTree = SDKROOT; };
+		AA3880E427063AA4001035DA /* GSS.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = GSS.framework; path = System/Library/Frameworks/GSS.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		08B7519B2C90C6B90050C9CD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				08B751A82C90DA880050C9CD /* libcups.dylib in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		270696331CADF3E200FFE5FB /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -3842,6 +3930,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA08F6E727FF5BAD00013FEE /* libiconv.tbd in Frameworks */,
+				AA08F6E627FF5BA600013FEE /* GSS.framework in Frameworks */,
 				2712865D1CC1309000E517C7 /* libcups_static.a in Frameworks */,
 				2712865E1CC1309000E517C7 /* CoreFoundation.framework in Frameworks */,
 				2712865F1CC1309000E517C7 /* libresolv.dylib in Frameworks */,
@@ -3855,8 +3945,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				271286731CC1310E00E517C7 /* libcupsimage_static.a in Frameworks */,
-				271286741CC1310E00E517C7 /* libcups_static.a in Frameworks */,
+				AA2A5FAA278F802A00663DA7 /* libcups.dylib in Frameworks */,
 				271286751CC1310E00E517C7 /* CoreFoundation.framework in Frameworks */,
 				271286761CC1310E00E517C7 /* Kerberos.framework in Frameworks */,
 				271286771CC1310E00E517C7 /* Security.framework in Frameworks */,
@@ -3868,7 +3957,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2712868D1CC13DC000E517C7 /* libcups_static.a in Frameworks */,
+				AA2A5FAD278F805700663DA7 /* libcups.dylib in Frameworks */,
 				2712868E1CC13DC000E517C7 /* CoreFoundation.framework in Frameworks */,
 				2712868F1CC13DC000E517C7 /* Kerberos.framework in Frameworks */,
 				271286901CC13DC000E517C7 /* Security.framework in Frameworks */,
@@ -3880,7 +3969,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2712869E1CC13DF100E517C7 /* libcups_static.a in Frameworks */,
+				AA2A5FA9278F7F8A00663DA7 /* libcups.dylib in Frameworks */,
 				2712869F1CC13DF100E517C7 /* CoreFoundation.framework in Frameworks */,
 				271286A01CC13DF100E517C7 /* Kerberos.framework in Frameworks */,
 				271286A11CC13DF100E517C7 /* Security.framework in Frameworks */,
@@ -4141,7 +4230,14 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				276683FD1337F7B8000D33D0 /* libcups.dylib in Frameworks */,
+				DC887C442B05700F00B7A8E5 /* SystemConfiguration.framework in Frameworks */,
+				DC887C432B05700600B7A8E5 /* CoreFoundation.framework in Frameworks */,
+				DC887C422B056FF900B7A8E5 /* GSS.framework in Frameworks */,
+				DC887C412B056FF300B7A8E5 /* libz.tbd in Frameworks */,
+				DC887C402B056FEC00B7A8E5 /* libresolv.tbd in Frameworks */,
+				DC887C3F2B056FE400B7A8E5 /* libiconv.tbd in Frameworks */,
+				DC887C3E2B056FDA00B7A8E5 /* Security.framework in Frameworks */,
+				DC887C3D2B056FC200B7A8E5 /* libcups_static.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4208,6 +4304,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				72F7266A299F1FB200AEC76A /* libManagedConfigurationFiles.tbd in Frameworks */,
 				72D53A3A15B492FA003F877F /* libpam.dylib in Frameworks */,
 				72220F6613330A7000FCA411 /* libcups.dylib in Frameworks */,
 				72220FBF13330C1000FCA411 /* libcupsmime.dylib in Frameworks */,
@@ -4360,6 +4457,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAF7F0BA29F1BB18009E973D /* GSS.framework in Frameworks */,
+				AAF7F0B929F1BB11009E973D /* SystemConfiguration.framework in Frameworks */,
 				724FA59C1CC037AA0092477B /* libcups_static.a in Frameworks */,
 				724FA59D1CC037AA0092477B /* CoreFoundation.framework in Frameworks */,
 				724FA59E1CC037AA0092477B /* Kerberos.framework in Frameworks */,
@@ -4687,9 +4786,34 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA3880CC270638DD001035DA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA3880E527063AA4001035DA /* GSS.framework in Frameworks */,
+				AA3880E327063A70001035DA /* libgssapi_krb5.tbd in Frameworks */,
+				AA3880E127063A66001035DA /* libiconv.tbd in Frameworks */,
+				AA3880DF27063A60001035DA /* libz.tbd in Frameworks */,
+				AA3880DD27063A58001035DA /* Kerberos.framework in Frameworks */,
+				AA3880DB27063A48001035DA /* SystemConfiguration.framework in Frameworks */,
+				AA3880DA27063A3E001035DA /* libresolv.tbd in Frameworks */,
+				AA3880D827063A2A001035DA /* Security.framework in Frameworks */,
+				AA3880D727063A1E001035DA /* CoreFoundation.framework in Frameworks */,
+				AA3880D627063991001035DA /* libcups_static.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		08B7519F2C90C6B90050C9CD /* TestCups */ = {
+			isa = PBXGroup;
+			children = (
+				08B751A02C90C6B90050C9CD /* testLibCups.m */,
+			);
+			path = TestCups;
+			sourceTree = "<group>";
+		};
 		2712867F1CC1394100E517C7 /* monitors */ = {
 			isa = PBXGroup;
 			children = (
@@ -4937,6 +5061,8 @@
 				273B1EAA226B3E4800428143 /* ippevepcl */,
 				273B1EBB226B3E5200428143 /* ippeveps */,
 				274770E02345342B0089BC31 /* testthreads */,
+				AA3880D2270638DD001035DA /* ipp_static */,
+				08B7519E2C90C6B90050C9CD /* TestLibCups.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -5133,6 +5259,13 @@
 		72220FB113330B4A00FCA411 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				72F72669299F1FB200AEC76A /* libManagedConfigurationFiles.tbd */,
+				AA3880E427063AA4001035DA /* GSS.framework */,
+				AA3880E227063A6F001035DA /* libgssapi_krb5.tbd */,
+				AA3880E027063A66001035DA /* libiconv.tbd */,
+				AA3880DE27063A60001035DA /* libz.tbd */,
+				AA3880DC27063A58001035DA /* Kerberos.framework */,
+				AA3880D927063A3E001035DA /* libresolv.tbd */,
 				279AE6F42395B80F004DD600 /* libpam.tbd */,
 				2767FC591926750C000F61D3 /* CoreFoundation.framework */,
 				2767FC5A1926750C000F61D3 /* libiconv.dylib */,
@@ -5234,6 +5367,7 @@
 		72BF96351333042100B1EAD7 = {
 			isa = PBXGroup;
 			children = (
+				3E8839B22D30E5D200DF259E /* cups.xctestplan */,
 				72E65BA218DC796500097E89 /* Autoconf Files */,
 				72E65BB818DC79F800097E89 /* Documentation */,
 				72220F45133305D000FCA411 /* Public Headers */,
@@ -5253,6 +5387,7 @@
 				276683CB1337B1CC000D33D0 /* ppdc tools */,
 				273BF6B81333B4A90022CAAB /* tests */,
 				271286821CC13D7600E517C7 /* tools */,
+				08B7519F2C90C6B90050C9CD /* TestCups */,
 				72220FB113330B4A00FCA411 /* Frameworks */,
 				72220EAF1333047D00FCA411 /* Products */,
 			);
@@ -5485,6 +5620,25 @@
 /* End PBXHeadersBuildPhase section */
 
 /* Begin PBXNativeTarget section */
+		08B7519D2C90C6B90050C9CD /* TestLibCups */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 08B751A72C90C6B90050C9CD /* Build configuration list for PBXNativeTarget "TestLibCups" */;
+			buildPhases = (
+				08B7519A2C90C6B90050C9CD /* Sources */,
+				08B7519B2C90C6B90050C9CD /* Frameworks */,
+				08B7519C2C90C6B90050C9CD /* Resources */,
+				08B751AC2C90DA880050C9CD /* Embed Libraries */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				08B751AB2C90DA880050C9CD /* PBXTargetDependency */,
+			);
+			name = TestLibCups;
+			productName = TestLibCups;
+			productReference = 08B7519E2C90C6B90050C9CD /* TestLibCups.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		270695FD1CADF3E200FFE5FB /* libcups_ios */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 270696571CADF3E200FFE5FB /* Build configuration list for PBXNativeTarget "libcups_ios" */;
@@ -5766,6 +5920,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				AA2A5FB3278F829A00663DA7 /* PBXTargetDependency */,
 				271285A41CC12D3A00E517C7 /* PBXTargetDependency */,
 			);
 			name = classes.cgi;
@@ -5802,6 +5957,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				AA2A5FA6278F7ED300663DA7 /* PBXTargetDependency */,
 				271285C01CC12D5E00E517C7 /* PBXTargetDependency */,
 			);
 			name = printers.cgi;
@@ -5946,7 +6102,7 @@
 			buildRules = (
 			);
 			dependencies = (
-				2712866E1CC1310E00E517C7 /* PBXTargetDependency */,
+				AA2A5FAC278F803100663DA7 /* PBXTargetDependency */,
 			);
 			name = rasterbench;
 			productName = testmime;
@@ -5964,7 +6120,7 @@
 			buildRules = (
 			);
 			dependencies = (
-				271286881CC13DC000E517C7 /* PBXTargetDependency */,
+				AA2A5FAF278F805D00663DA7 /* PBXTargetDependency */,
 			);
 			name = checkpo;
 			productName = testmime;
@@ -6438,7 +6594,7 @@
 			buildRules = (
 			);
 			dependencies = (
-				276683FC1337F7B3000D33D0 /* PBXTargetDependency */,
+				AA56E18326FD1867008E2A55 /* PBXTargetDependency */,
 			);
 			name = ipptool;
 			productName = ipptool;
@@ -7292,6 +7448,23 @@
 			productReference = 72F75A611336F9A3004BB496 /* libcupsimage.dylib */;
 			productType = "com.apple.product-type.library.dynamic";
 		};
+		AA3880C4270638DD001035DA /* ipp_static */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA3880CF270638DD001035DA /* Build configuration list for PBXNativeTarget "ipp_static" */;
+			buildPhases = (
+				AA3880C7270638DD001035DA /* Sources */,
+				AA3880CC270638DD001035DA /* Frameworks */,
+				AA3880CE270638DD001035DA /* CopyFiles */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ipp_static;
+			productName = ipp;
+			productReference = AA3880D2270638DD001035DA /* ipp_static */;
+			productType = "com.apple.product-type.tool";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -7301,11 +7474,18 @@
 				LastUpgradeCheck = 1100;
 				ORGANIZATIONNAME = "Apple Inc.";
 				TargetAttributes = {
+					08B7519D2C90C6B90050C9CD = {
+						CreatedOnToolsVersion = 16.0;
+						ProvisioningStyle = Automatic;
+					};
 					270695FD1CADF3E200FFE5FB = {
 						DevelopmentTeam = RU58A2256H;
 					};
 					27A0347A1A8BDB1200650675 = {
 						CreatedOnToolsVersion = 6.1.1;
+					};
+					724378FC1333E43E009631B9 = {
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -7424,11 +7604,31 @@
 				271286571CC1309000E517C7 /* tlscheck */,
 				7243795A1333FF1D009631B9 /* usb */,
 				274770D12345342B0089BC31 /* testthreads */,
+				AA3880C4270638DD001035DA /* ipp_static */,
+				08B7519D2C90C6B90050C9CD /* TestLibCups */,
 			);
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		08B7519C2C90C6B90050C9CD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
+		08B7519A2C90C6B90050C9CD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				08B751A12C90C6B90050C9CD /* testLibCups.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		270695FE1CADF3E200FFE5FB /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -8475,9 +8675,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA3880C7270638DD001035DA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA3880C8270638DD001035DA /* ipp.c in Sources */,
+				AA3880C9270638DD001035DA /* network.c in Sources */,
+				AA3880CA270638DD001035DA /* snmp-supplies.c in Sources */,
+				AA3880CB270638DD001035DA /* runloop.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		08B751AB2C90DA880050C9CD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 72220EAD1333047D00FCA411 /* libcups */;
+			targetProxy = 08B751AA2C90DA880050C9CD /* PBXContainerItemProxy */;
+		};
 		270CCDB2135E3CDE00007BE2 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 270CCDA6135E3C9E00007BE2 /* testmime */;
@@ -8883,16 +9099,6 @@
 			target = 274FF6891333B1C400317ECB /* libcups_static */;
 			targetProxy = 271286591CC1309000E517C7 /* PBXContainerItemProxy */;
 		};
-		2712866E1CC1310E00E517C7 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 274FF6891333B1C400317ECB /* libcups_static */;
-			targetProxy = 2712866F1CC1310E00E517C7 /* PBXContainerItemProxy */;
-		};
-		271286881CC13DC000E517C7 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 274FF6891333B1C400317ECB /* libcups_static */;
-			targetProxy = 271286891CC13DC000E517C7 /* PBXContainerItemProxy */;
-		};
 		271286991CC13DF100E517C7 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 274FF6891333B1C400317ECB /* libcups_static */;
@@ -9203,11 +9409,6 @@
 			target = 72F75A601336F9A3004BB496 /* libcupsimage */;
 			targetProxy = 276683E31337B2BA000D33D0 /* PBXContainerItemProxy */;
 		};
-		276683FC1337F7B3000D33D0 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 72220EAD1333047D00FCA411 /* libcups */;
-			targetProxy = 276683FB1337F7B3000D33D0 /* PBXContainerItemProxy */;
-		};
 		276683FF1337F7C5000D33D0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 276683EF1337F78E000D33D0 /* ipptool */;
@@ -9513,9 +9714,127 @@
 			target = 72F75A511336F950004BB496 /* cupstestppd */;
 			targetProxy = 72F75A721336FACD004BB496 /* PBXContainerItemProxy */;
 		};
+		AA2A5FA6278F7ED300663DA7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 724FA7411CC03ACC0092477B /* libcupscgi */;
+			targetProxy = AA2A5FA5278F7ED300663DA7 /* PBXContainerItemProxy */;
+		};
+		AA2A5FAC278F803100663DA7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 72220EAD1333047D00FCA411 /* libcups */;
+			targetProxy = AA2A5FAB278F803100663DA7 /* PBXContainerItemProxy */;
+		};
+		AA2A5FAF278F805D00663DA7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 72220EAD1333047D00FCA411 /* libcups */;
+			targetProxy = AA2A5FAE278F805D00663DA7 /* PBXContainerItemProxy */;
+		};
+		AA2A5FB3278F829A00663DA7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 724FA7411CC03ACC0092477B /* libcupscgi */;
+			targetProxy = AA2A5FB2278F829A00663DA7 /* PBXContainerItemProxy */;
+		};
+		AA56E18326FD1867008E2A55 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 72220EAD1333047D00FCA411 /* libcups */;
+			targetProxy = AA56E18226FD1867008E2A55 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		08B751A52C90C6B90050C9CD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apple.print.TestLibCups;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx.internal;
+				SKIP_INSTALL = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Debug;
+		};
+		08B751A62C90C6B90050C9CD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GENERATE_INFOPLIST_FILE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.apple.print.TestLibCups;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx.internal;
+				SKIP_INSTALL = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+			};
+			name = Release;
+		};
 		270696581CADF3E200FFE5FB /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -10463,7 +10782,9 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				EXECUTABLE_EXTENSION = a;
 				EXECUTABLE_PREFIX = "";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				INSTALL_PATH = /usr/local/lib;
+				MACH_O_TYPE = staticlib;
 				PRIVATE_HEADERS_FOLDER_PATH = /usr/local/include/cups;
 				PRODUCT_NAME = libcups_static;
 				PUBLIC_HEADERS_FOLDER_PATH = /usr/include/cups;
@@ -10478,7 +10799,9 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				EXECUTABLE_EXTENSION = a;
 				EXECUTABLE_PREFIX = "";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				INSTALL_PATH = /usr/local/lib;
+				MACH_O_TYPE = staticlib;
 				PRIVATE_HEADERS_FOLDER_PATH = /usr/local/include/cups;
 				PRODUCT_NAME = libcups_static;
 				PUBLIC_HEADERS_FOLDER_PATH = /usr/include/cups;
@@ -10611,7 +10934,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				INSTALL_PATH = /usr/bin;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -10621,7 +10947,9 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				INSTALL_PATH = /usr/bin;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -10759,13 +11087,17 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				COMBINE_HIDPI_IMAGES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DYLIB_COMPATIBILITY_VERSION = 2.0.0;
 				DYLIB_CURRENT_VERSION = 2.12.0;
 				EXECUTABLE_PREFIX = "";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				INSTALL_PATH = /usr/lib;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRIVATE_HEADERS_FOLDER_PATH = /usr/local/include/cups;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PUBLIC_HEADERS_FOLDER_PATH = /usr/include/cups;
+				SDKROOT = macosx.internal;
 			};
 			name = Debug;
 		};
@@ -10778,9 +11110,11 @@
 				DYLIB_CURRENT_VERSION = 2.12.0;
 				EXECUTABLE_PREFIX = "";
 				INSTALL_PATH = /usr/lib;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRIVATE_HEADERS_FOLDER_PATH = /usr/local/include/cups;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PUBLIC_HEADERS_FOLDER_PATH = /usr/include/cups;
+				SDKROOT = macosx.internal;
 			};
 			name = Release;
 		};
@@ -10789,7 +11123,12 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				INSTALL_PATH = /usr/sbin;
+				OTHER_CFLAGS = (
+					"-D_CUPS_SOURCE",
+					"-Wno-shorten-64-to-32",
+				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -10799,7 +11138,12 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				INSTALL_PATH = /usr/sbin;
+				OTHER_CFLAGS = (
+					"-D_CUPS_SOURCE",
+					"-Wno-shorten-64-to-32",
+				);
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -10830,10 +11174,18 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_ENTITLEMENTS = ../../ipp.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GCC_OPTIMIZATION_LEVEL = 0;
+				INFOPLIST_FILE = ../../ipp.plist;
 				INSTALL_MODE_FLAG = "u+rwX,go-rwX";
 				INSTALL_PATH = /usr/libexec/cups/backend;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.apple.ipp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Debug;
 		};
@@ -10841,10 +11193,18 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_ENTITLEMENTS = ../../ipp.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GCC_OPTIMIZATION_LEVEL = 0;
+				INFOPLIST_FILE = ../../ipp.plist;
 				INSTALL_MODE_FLAG = "u+rwX,go-rwX";
 				INSTALL_PATH = /usr/libexec/cups/backend;
+				"PRODUCT_BUNDLE_IDENTIFIER[sdk=macosx*]" = com.apple.ipp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 			};
 			name = Release;
 		};
@@ -11239,6 +11599,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -11248,6 +11609,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
+				GCC_OPTIMIZATION_LEVEL = 0;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -11596,7 +11958,9 @@
 					"-D_CUPS_SOURCE",
 					"-Wno-shorten-64-to-32",
 				);
+				SDKROOT = macosx.internal;
 				USE_HEADERMAP = NO;
+				WARNING_CFLAGS = "-Wformat-nonliteral";
 			};
 			name = Debug;
 		};
@@ -11641,11 +12005,14 @@
 					.,
 					..,
 				);
+				ONLY_ACTIVE_ARCH = YES;
 				OTHER_CFLAGS = (
 					"-D_CUPS_SOURCE",
 					"-Wno-shorten-64-to-32",
 				);
+				SDKROOT = macosx.internal;
 				USE_HEADERMAP = NO;
+				WARNING_CFLAGS = "-Wformat-nonliteral";
 			};
 			name = Release;
 		};
@@ -11711,9 +12078,40 @@
 			};
 			name = Release;
 		};
+		AA3880D0270638DD001035DA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				INSTALL_MODE_FLAG = "u+rwX,go-rwX";
+				INSTALL_PATH = /usr/libexec/cups/backend;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		AA3880D1270638DD001035DA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_IDENTITY = "-";
+				INSTALL_MODE_FLAG = "u+rwX,go-rwX";
+				INSTALL_PATH = /usr/libexec/cups/backend;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		08B751A72C90C6B90050C9CD /* Build configuration list for PBXNativeTarget "TestLibCups" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				08B751A52C90C6B90050C9CD /* Debug */,
+				08B751A62C90C6B90050C9CD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		270696571CADF3E200FFE5FB /* Build configuration list for PBXNativeTarget "libcups_ios" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -12637,6 +13035,15 @@
 			buildConfigurations = (
 				72F75A631336F9A3004BB496 /* Debug */,
 				72F75A641336F9A3004BB496 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA3880CF270638DD001035DA /* Build configuration list for PBXNativeTarget "ipp_static" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA3880D0270638DD001035DA /* Debug */,
+				AA3880D1270638DD001035DA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

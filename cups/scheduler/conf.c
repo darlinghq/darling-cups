@@ -28,7 +28,14 @@
 #  include <paper.h>
 #endif /* HAVE_LIBPAPER */
 
+#if __has_include(<libmanagedconfigurationfiles.h>)
+#include <libmanagedconfigurationfiles.h>
+#include <sys/stat.h>
+#define _HAS_mcf_service_path_for_service_type  1
+#endif
 
+#include <os/log.h>
+#include <AssertMacros.h>
 /*
  * Possibly missing network definitions...
  */
@@ -231,163 +238,133 @@ cupsdAddAlias(cups_array_t *aliases,	/* I - Array of aliases */
  * 'cupsdCheckPermissions()' - Fix the mode and ownership of a file or directory.
  */
 
-int					/* O - 0 on success, -1 on error, 1 on warning */
+int          /* O - 0 on success, -1 on error, 1 on warning */
 cupsdCheckPermissions(
-    const char *filename,		/* I - File/directory name */
-    const char *suffix,			/* I - Additional file/directory name */
-    mode_t     mode,			/* I - Permissions */
-    uid_t      user,			/* I - Owner */
-    gid_t      group,			/* I - Group */
-    int        is_dir,			/* I - 1 = directory, 0 = file */
-    int        create_dir)		/* I - 1 = create directory, -1 = create w/o logging, 0 = not */
+    const char *filename,     /* I - File/directory name */
+    const char *suffix,       /* I - Additional file/directory name */
+    mode_t     mode,          /* I - Permissions */
+    uid_t      user,          /* I - Owner */
+    gid_t      group,         /* I - Group */
+    int        is_dir,        /* I - 1 = directory, 0 = file */
+    int        create_dir)    /* I - 1 = create directory, -1 = create w/o logging, 0 = not */
 {
-  int		dir_created = 0;	/* Did we create a directory? */
-  char		pathname[1024];		/* File name with prefix */
-  struct stat	fileinfo;		/* Stat buffer */
-  int		is_symlink;		/* Is "filename" a symlink? */
+  int               dir_created = 0;                        /* Did we create a directory? */
+  char              pathname[ MAX_PATH_LENGTH ];            /* File name with prefix */
+  struct stat       fileinfo;                               /* Stat buffer */
+  int               fd = -1;                                /* File descriptor */
+  int               ret = 0;                                /* Return value */
+  int               err = -1;                               /* Error */
 
+  __Require_Action( filename != NULL, exit, ret = -1 );
 
- /*
-  * Prepend the given root to the filename before testing it...
-  */
+  /*
+   * Prepend the given root to the filename before testing it...
+   */
 
-  if (suffix)
+  if ( suffix )
   {
-    snprintf(pathname, sizeof(pathname), "%s/%s", filename, suffix);
+    int count = snprintf( pathname, sizeof(pathname), "%s/%s", filename, suffix );
+    __Require_Action( ( (count >= 0) && ( count < MAX_PATH_LENGTH ) ), exit , ret = -1 );
     filename = pathname;
   }
 
- /*
-  * See if we can stat the file/directory...
-  */
+  /*
+   * Use fd and open with O_NOFOLLOW to prevent symlink attacks
+   */
+  fd = open( filename, O_RDONLY | O_NOFOLLOW | ( is_dir ? O_DIRECTORY : 0 ) );
 
-  if (lstat(filename, &fileinfo))
+  if ( fd < 0 )
   {
-    if (errno == ENOENT && create_dir)
-    {
-      if (create_dir > 0)
-	cupsdLogMessage(CUPSD_LOG_DEBUG, "Creating missing directory \"%s\"",
-			filename);
+    
+    /* Do nothing for symlink */
+    __Require_Action( ( errno != ELOOP ) , exit ,
+                        cupsdLogMessage( CUPSD_LOG_ERROR, "\"%s\" is a symlink, skipping permission repair", filename ) );
+    
+    __Require_Action( ( (errno == ENOENT ) && ( create_dir) ) , exit, ret = ( create_dir ? -1 : 1 ) );
 
-      if (mkdir(filename, mode))
-      {
-        if (create_dir > 0)
-	  cupsdLogMessage(CUPSD_LOG_ERROR,
-			  "Unable to create directory \"%s\" - %s", filename,
-			  strerror(errno));
-        else
-#ifdef HAVE_SYSTEMD_SD_JOURNAL_H
-	  sd_journal_print(LOG_ERR, "Unable to create directory \"%s\" - %s", filename, strerror(errno));
-#else
-	  syslog(LOG_ERR, "Unable to create directory \"%s\" - %s", filename, strerror(errno));
-#endif /* HAVE_SYSTEMD_SD_JOURNAL_H */
+    /*
+     * The directory doesn't exist, create one
+     */
 
-        return (-1);
-      }
+    if ( create_dir > 0 )
+      cupsdLogMessage( CUPSD_LOG_DEBUG, "Creating missing directory \"%s\"", filename );
+    
+    err = mkdir( filename, mode );
+    __Require_noErr_Action( err, exit, {
+                            cupsdLogMessage( CUPSD_LOG_ERROR, "Unable to create directory \"%s\" - %s", filename, strerror( errno ) );
+                            ret = -1; }
+                          );
+    
+    dir_created      = 1;
 
-      dir_created      = 1;
-      fileinfo.st_mode = mode | S_IFDIR;
+    /*
+     * Populate fd after creating directory
+     */
+    fd = open( filename, O_RDONLY | O_NOFOLLOW | O_DIRECTORY );
+    
+    __Require_Action( ( fd >= 0 ), exit, ret = -1 ;
+                     cupsdLogMessage( CUPSD_LOG_ERROR, "Unable to open newly created directory \"%s\" - %s", filename, strerror(errno) ) );
+  }
+
+  /* Stat through fd to avoid TOCTOU attack */
+  err = fstat(fd, &fileinfo);
+   __Require_noErr_Action( err, exit, {
+                           cupsdLogMessage( CUPSD_LOG_ERROR, "Unable to stat \"%s\" - %s", filename, strerror( errno ) );
+                           ret = -1; }
+                         );
+
+
+   /*
+    * Make sure it's a regular file or a directory as needed...
+    */
+
+   if ( !dir_created )
+   {
+       if( !is_dir )
+         __Require_Action( S_ISREG( fileinfo.st_mode ), exit, ret = -1 ;
+                          cupsdLogMessage( CUPSD_LOG_ERROR, "\"%s\" is not a regular file.", filename ) );
+     
+       else
+         __Require_Action( S_ISDIR( fileinfo.st_mode ), exit, ret = -1 ;
+                          cupsdLogMessage(CUPSD_LOG_ERROR, "\"%s\" is not a directory.", filename) );
+   }
+
+   /*
+    * Fix owner, group, and mode as needed...
+    */
+
+   if ( dir_created || fileinfo.st_uid != user || fileinfo.st_gid != group )
+   {
+     if ( create_dir >= 0 )
+       cupsdLogMessage(CUPSD_LOG_DEBUG, "Repairing ownership of \"%s\"",
+                       filename);
+
+     __Require_Action( ( fchown( fd, user, group ) == 0 || getuid() ), exit, {
+                          cupsdLogMessage( CUPSD_LOG_ERROR, "Unable to change ownership of \"%s\" - %s", filename, strerror(errno) );
+                          ret = 1; };
+                      );
     }
-    else
-      return (create_dir ? -1 : 1);
-  }
 
-  if ((is_symlink = S_ISLNK(fileinfo.st_mode)) != 0)
-  {
-    if (stat(filename, &fileinfo))
+    if ( dir_created || (fileinfo.st_mode & 07777) != mode )
     {
-      cupsdLogMessage(CUPSD_LOG_ERROR, "\"%s\" is a bad symlink - %s",
-                      filename, strerror(errno));
-      return (-1);
+      if ( create_dir >= 0 )
+        cupsdLogMessage(CUPSD_LOG_DEBUG, "Repairing access permissions of \"%s\"",
+                        filename);
+
+      __Require_Action( fchmod( fd, mode ) == 0, exit, {
+                          cupsdLogMessage( CUPSD_LOG_ERROR, "Unable to change permissions of \"%s\" - %s", filename, strerror(errno) );
+                          ret = 1; };
+                      );
     }
-  }
 
- /*
-  * Make sure it's a regular file or a directory as needed...
-  */
+    /*
+     * Everything is OK...
+     */
+  exit:
+    if( fd >= 0 )
+      close( fd );
 
-  if (!dir_created && !is_dir && !S_ISREG(fileinfo.st_mode))
-  {
-    cupsdLogMessage(CUPSD_LOG_ERROR, "\"%s\" is not a regular file.", filename);
-    return (-1);
-  }
-
-  if (!dir_created && is_dir && !S_ISDIR(fileinfo.st_mode))
-  {
-    if (create_dir >= 0)
-      cupsdLogMessage(CUPSD_LOG_ERROR, "\"%s\" is not a directory.", filename);
-    else
-#ifdef HAVE_SYSTEMD_SD_JOURNAL_H
-      sd_journal_print(LOG_ERR, "\"%s\" is not a directory.", filename);
-#else
-      syslog(LOG_ERR, "\"%s\" is not a directory.", filename);
-#endif /* HAVE_SYSTEMD_SD_JOURNAL_H */
-
-    return (-1);
-  }
-
- /*
-  * If the filename is a symlink, do not change permissions (STR #2937)...
-  */
-
-  if (is_symlink)
-    return (0);
-
- /*
-  * Fix owner, group, and mode as needed...
-  */
-
-  if (dir_created || fileinfo.st_uid != user || fileinfo.st_gid != group)
-  {
-    if (create_dir >= 0)
-      cupsdLogMessage(CUPSD_LOG_DEBUG, "Repairing ownership of \"%s\"",
-                      filename);
-
-    if (chown(filename, user, group) && !getuid())
-    {
-      if (create_dir >= 0)
-	cupsdLogMessage(CUPSD_LOG_ERROR,
-			"Unable to change ownership of \"%s\" - %s", filename,
-			strerror(errno));
-      else
-#ifdef HAVE_SYSTEMD_SD_JOURNAL_H
-	sd_journal_print(LOG_ERR, "Unable to change ownership of \"%s\" - %s", filename, strerror(errno));
-#else
-	syslog(LOG_ERR, "Unable to change ownership of \"%s\" - %s", filename, strerror(errno));
-#endif /* HAVE_SYSTEMD_SD_JOURNAL_H */
-
-      return (1);
-    }
-  }
-
-  if (dir_created || (fileinfo.st_mode & 07777) != mode)
-  {
-    if (create_dir >= 0)
-      cupsdLogMessage(CUPSD_LOG_DEBUG, "Repairing access permissions of \"%s\"",
-		      filename);
-
-    if (chmod(filename, mode))
-    {
-      if (create_dir >= 0)
-	cupsdLogMessage(CUPSD_LOG_ERROR,
-			"Unable to change permissions of \"%s\" - %s", filename,
-			strerror(errno));
-      else
-#ifdef HAVE_SYSTEMD_SD_JOURNAL_H
-	sd_journal_print(LOG_ERR, "Unable to change permissions of \"%s\" - %s", filename, strerror(errno));
-#else
-	syslog(LOG_ERR, "Unable to change permissions of \"%s\" - %s", filename, strerror(errno));
-#endif /* HAVE_SYSTEMD_SD_JOURNAL_H */
-
-      return (1);
-    }
-  }
-
- /*
-  * Everything is OK...
-  */
-
-  return (0);
+  return ret;
 }
 
 
@@ -793,6 +770,11 @@ cupsdReadConfiguration(void)
   * Read the cups-files.conf file...
   */
 
+#if CUPS_FILES_LOCKDOWN
+  // Use the compiled defaults instead of reading CupsFilesFile.
+  os_log(OS_LOG_DEFAULT, "%s: File path lockdown: ignoring %s", __func__, CupsFilesFile ? CupsFilesFile : "");
+  
+#else
   if ((fp = cupsFileOpen(CupsFilesFile, "r")) != NULL)
   {
     status = read_cups_files_conf(fp);
@@ -825,6 +807,8 @@ cupsdReadConfiguration(void)
 
     return (0);
   }
+
+#endif /* CUPS_FILES_LOCKDOWN */
 
   if (!ErrorLog)
     cupsdSetString(&ErrorLog, CUPS_LOGDIR "/error_log");
@@ -1135,10 +1119,6 @@ cupsdReadConfiguration(void)
 			     Group, 1, 1) < 0 ||
        cupsdCheckPermissions(ServerRoot, "ssl", 0700, RunUser,
 			     Group, 1, 0) < 0 ||
-       cupsdCheckPermissions(ConfigurationFile, NULL, ConfigFilePerm, RunUser,
-			     Group, 0, 0) < 0 ||
-       cupsdCheckPermissions(CupsFilesFile, NULL, ConfigFilePerm, RunUser,
-			     Group, 0, 0) < 0 ||
        cupsdCheckPermissions(ServerRoot, "classes.conf", 0600, RunUser,
 			     Group, 0, 0) < 0 ||
        cupsdCheckPermissions(ServerRoot, "printers.conf", 0600, RunUser,
@@ -1147,6 +1127,15 @@ cupsdReadConfiguration(void)
 			     Group, 0, 0) < 0) &&
       (FatalErrors & CUPSD_FATAL_PERMISSIONS))
     return (0);
+
+  if (! ConfigurationDirManaged) {
+    if ((cupsdCheckPermissions(ConfigurationFile, NULL, ConfigFilePerm, RunUser,
+			       Group, 0, 0) < 0 ||
+	 cupsdCheckPermissions(CupsFilesFile, NULL, ConfigFilePerm, RunUser,
+			       Group, 0, 0) < 0) &&
+	(FatalErrors & CUPSD_FATAL_PERMISSIONS))
+      return ( 0 );
+  }
 
  /*
   * Update TempDir to the default if it hasn't been set already...
@@ -3432,6 +3421,8 @@ read_cups_files_conf(cups_file_t *fp)	/* I - File to read from */
   static const char * const prohibited_env[] =
   {					/* Prohibited environment variables */
     "APPLE_LANGUAGE",
+    "AUTH_BEARER_UID",
+    "AUTH_BEARER_TOKEN",
     "AUTH_DOMAIN",
     "AUTH_INFO_REQUIRED",
     "AUTH_NEGOTIATE",
@@ -4250,4 +4241,334 @@ set_policy_defaults(cupsd_policy_t *pol)/* I - Policy */
     cupsdAddString(&(pol->sub_attrs), "notify-subscriber-user-name");
     cupsdAddString(&(pol->sub_attrs), "notify-user-data");
   }
+}
+
+#if _HAS_mcf_service_path_for_service_type
+
+/*
+ This is possibly all overkill; basically if /etc/cups/cupsd.conf exists, rename it to .O and copy the /managed/cupsd.conf file over.
+ The configuration file path will be /managed/cupsd.conf - the local one is for the benefit of other code that is trying to get at it
+ read only.
+ */
+
+struct PerSide {
+  int fdFile;
+  int fdDir;
+  struct stat sb;
+};
+
+struct LinkChecker {
+  struct PerSide localConfigSide;
+  struct PerSide managedConfigSide;
+
+  char name[PATH_MAX];
+  char back_name[PATH_MAX];
+  bool canUndoBackup;
+};
+
+static void prep_side(struct PerSide* p, int fd)
+{
+  p->fdFile = -1;
+  p->fdDir = fd;
+}
+
+static void fin_side(struct PerSide* p)
+{
+  if (p->fdFile != -1) {
+    close(p->fdFile);
+    p->fdFile = -1;
+  }
+  p->fdDir = -1;
+}
+
+static void prep_link(struct LinkChecker* l, int oldDir, int newDir, const char* name)
+{
+  bzero(l, sizeof(*l));
+
+  prep_side(&l->localConfigSide, oldDir);
+  prep_side(&l->managedConfigSide, newDir);
+
+  snprintf(l->name, sizeof(l->name), "%s", name);
+  snprintf(l->back_name, sizeof(l->back_name), "%s.O", name);
+}
+
+static void revert_link(struct LinkChecker* l)
+{
+  if (l->canUndoBackup) {
+    renameatx_np(l->localConfigSide.fdDir, l->back_name, l->localConfigSide.fdDir, l->name, RENAME_SWAP);
+    l->canUndoBackup = false;
+  }
+}
+
+struct Path {
+  char path[MAXPATHLEN];
+};
+
+static bool stat_side(struct PerSide* p, const char* name, struct Path* path)
+{
+  p->fdFile = openat(p->fdDir, name, O_RDONLY);
+  if (p->fdFile == -1)
+    return false;
+
+  if (fstat(p->fdFile, &p->sb) != 0)
+    return false;
+
+  if (path == nil)
+    return true;
+
+  return fcntl(p->fdFile, F_GETPATH, path->path) == 0;
+}
+
+static bool copy_pair(int fdSrc, int fdDstDir, const char* name, const struct stat* srcStat)
+{
+  int dst = openat(fdDstDir, name, O_CREAT | O_WRONLY, 0600);
+  if (dst == -1)
+    return false;
+
+  bool ok = true;
+  while (ok) {
+    char tmp[1024];
+    ssize_t ctRead = read(fdSrc, tmp, sizeof(tmp));
+    if (ctRead <= 0) {
+      // note that this is not 'ok'
+      break;
+    } else {
+      const char* p = tmp;
+      const char* pEnd = &p[ctRead];
+      while (p < pEnd) {
+  ssize_t ctWrote = write(dst, p, (size_t) (pEnd - p));
+  if (ctWrote <= 0) {
+    ok = false;
+  } else {
+    p += ctWrote;
+  }
+      }
+    }
+  }
+
+  if (ok) {
+    struct stat dstStat;
+    ok = fstat(dst, &dstStat) == 0;
+
+    if (ok)
+      ok = (dstStat.st_size == srcStat->st_size);
+  }
+
+  close(dst);
+
+  return ok;
+}
+
+static bool commit_link(struct LinkChecker* l, struct Path* path)
+{
+  // if we can't stat the new side, we fail
+  if (! stat_side(&l->managedConfigSide, l->name, path))
+    return false;
+
+  // it's OK if we can't stat the new side
+  // if we were able to, we might move it aside and
+  // either copy from the managed configuration or
+  // do a hard link
+  if (stat_side(&l->localConfigSide, l->name, NULL)) {
+    bool sameDevice = l->localConfigSide.sb.st_dev == l->managedConfigSide.sb.st_dev;
+
+    if (sameDevice) {
+      bool sameinode = l->localConfigSide.sb.st_ino == l->managedConfigSide.sb.st_ino;
+
+      if (sameinode) {
+  // we don't have to do anything to claim success
+  return true;
+      }
+    }
+
+    if (sameDevice) {
+      // I don't think we can do the hard link in practice; so lets move aside the existing file
+      // do_hard_link();
+      // return true;
+    }
+
+    // remove any existing conf.O file
+    unlinkat(l->localConfigSide.fdDir, l->back_name, 0);
+
+    // rename existing - note that we still have it's fd open read only
+    if (renameat(l->localConfigSide.fdDir, l->name, l->localConfigSide.fdDir, l->back_name) == 0) {
+      l->canUndoBackup = true;
+    } else {
+      // if we can't back it up, we should fail to be safe
+      return false;
+    }
+  }
+
+  // so we decided not to hard link, we should just populate the local files
+  // and ensure they're marked as read only
+  bool copied = copy_pair(l->managedConfigSide.fdFile, l->localConfigSide.fdDir, l->name, &l->managedConfigSide.sb);
+
+  if (! copied) {
+    revert_link(l);
+    return false;
+  }
+
+  return true;
+}
+
+static void fin_link(struct LinkChecker* l)
+{
+  fin_side(&l->localConfigSide);
+
+  if (l->managedConfigSide.fdFile != -1) {
+    close(l->managedConfigSide.fdFile);
+    l->managedConfigSide.fdFile = -1;
+  }
+  l->managedConfigSide.fdDir = -1;
+}
+
+static bool setupPathsForManagedConfiguration(const char* configDir, struct Path* confPath, struct Path* filePath)
+{
+  bool result = false;
+
+  // REMINDSMA: Are we going to allow it to be a symlink?
+  int fdManageDir = open(configDir, O_RDONLY /* | O_NOFOLLOW? | O_NOFOLLOW_ANY? */);
+
+  if (fdManageDir != -1) {
+    int fdLocalDir = open(CUPS_SERVERROOT, O_RDONLY /* | O_NOFOLLOW? | O_NOFOLLOW_ANY? */);
+
+    if (fdLocalDir != -1) {
+      struct LinkChecker cupsd_conf;
+      struct LinkChecker files_conf;
+
+      prep_link(&cupsd_conf, fdLocalDir, fdManageDir, "cupsd.conf");
+      prep_link(&files_conf, fdLocalDir, fdManageDir, "cups-files.conf");
+
+      // commit_link will leave things as it found them,
+      // so undo the first one if the second one fails.
+      if (! commit_link(&cupsd_conf, confPath)) {
+        // then we won't use it...
+      } else if (! commit_link(&files_conf, filePath)) {
+        // so revert the first one
+        revert_link(&cupsd_conf);
+      } else {
+        result = true;
+      }
+
+      fin_link(&cupsd_conf);
+      fin_link(&files_conf);
+
+      close(fdLocalDir);
+    }
+
+    close(fdManageDir);
+  }
+
+  return result;
+}
+
+static const char* get_managed_cups_conf_dir(char mcf[static MAXPATHLEN])
+{
+  bzero(mcf, MAXPATHLEN);
+
+#if DEBUG
+  const char* env = getenv("DEBUG_CUPSD_MANAGED_CONFIG");
+  if (env != NULL) {
+    strlcpy(mcf, env, MAXPATHLEN);
+    return mcf;
+  }
+#endif
+
+#if 0
+  // This was also debugging code
+  // the final API exists:
+  // rdar://102065821 (Need C-based API to return managed location for service configuration files)
+  {
+    const char* checkPath = "/private/etc/ManagedConfigurationFiles/com.apple.cups";
+    int fdDir = open(checkPath, O_RDONLY);
+    if (fdDir != -1) {
+      int fd = openat(fdDir, "cupsd.conf", O_RDONLY);
+      if (fd != -1) {
+        close(fd);
+        fd = openat(fdDir, "cups-files.conf", O_RDONLY);
+        if (fd != -1) {
+          close(fd);
+          strlcpy(mcf, checkPath, MAXPATHLEN);
+          return mcf;
+        }
+      }
+    }
+  }
+#endif
+
+  size_t r = mcf_service_path_for_service_type("com.apple.cups", mcf, MAXPATHLEN);
+  if (r > 0) {
+    return mcf;
+  } else {
+    return NULL;
+  }
+}
+
+#endif
+
+bool cupsdValidatePathsForConfigurationFiles(void)
+{
+#if _HAS_mcf_service_path_for_service_type
+  // if nothing was explicitly set, check (somehow) for a managed
+  // conf file directory; we'll use those files.
+  if (ConfigurationFile == NULL && CupsFilesFile == NULL) {
+    char mcfDir[MAXPATHLEN];
+
+    const char* managedConfigurationDir = get_managed_cups_conf_dir(mcfDir);
+
+    if (managedConfigurationDir != NULL) {
+      struct Path conf_path = { 0 };
+      struct Path files_path = { 0 };
+
+      if (setupPathsForManagedConfiguration(managedConfigurationDir, &conf_path, &files_path)) {
+        cupsdSetString(&ConfigurationFile, conf_path.path);
+        cupsdSetString(&CupsFilesFile, files_path.path);
+  ConfigurationDirManaged = true;
+  return true;
+      } else {
+  // if we failed that, be fatal (upstream)
+  _cupsLangPrintf(stderr, _("cupsd: Unable to open CUPSD_MANAGED_CONFIG specified directory"));
+  return false;
+      }
+    }
+  }
+#else
+#error "check build flags - we should have this"
+#endif
+
+  // So if the globals are not set up, we'll go for the defaults
+  if (!ConfigurationFile)
+    cupsdSetString(&ConfigurationFile, CUPS_SERVERROOT "/cupsd.conf");
+
+  if (!CupsFilesFile)
+  {
+    char	*filename,		/* Copy of cupsd.conf filename */
+    *slash;			/* Final slash in cupsd.conf filename */
+    size_t	len;			/* Size of buffer */
+
+    len = strlen(ConfigurationFile) + 15;
+    if ((filename = malloc(len)) == NULL)
+    {
+      _cupsLangPrintf(stderr,
+		      _("cupsd: Unable to get path to "
+			"cups-files.conf file."));
+      return (1);
+    }
+
+    strlcpy(filename, ConfigurationFile, len);
+    if ((slash = strrchr(filename, '/')) == NULL)
+    {
+      free(filename);
+      _cupsLangPrintf(stderr,
+		      _("cupsd: Unable to get path to "
+			"cups-files.conf file."));
+      return (false);
+    }
+
+    strlcpy(slash, "/cups-files.conf", len - (size_t)(slash - filename));
+    cupsdSetString(&CupsFilesFile, filename);
+    free(filename);
+  }
+
+  return true;
 }

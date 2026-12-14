@@ -18,6 +18,8 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <os/log.h>
+
 #if defined(HAVE_GSSAPI) && defined(HAVE_XPC)
 #  include <xpc/xpc.h>
 #  define kPMPrintUIToolAgent	"com.apple.printuitool.agent"
@@ -26,7 +28,6 @@
 extern void	xpc_connection_set_target_uid(xpc_connection_t connection,
 		                              uid_t uid);
 #endif /* HAVE_GSSAPI && HAVE_XPC */
-
 
 /*
  * Bits for job-state-reasons we care about...
@@ -87,8 +88,10 @@ static const char * const jattrs[] =	/* Job attributes we want */
 };
 static int		job_canceled = 0,
 					/* Job cancelled? */
-			uri_credentials = 0;
+			uri_credentials = 0,
 					/* Credentials supplied in URI? */
+			job_should_retry_raster = 0;
+                                        /* Retry job as raster */
 static char		username[256] = "",
 					/* Username for device URI */
 			*password = NULL;
@@ -102,6 +105,7 @@ static const char * const pattrs[] =	/* Printer attributes we want */
   "cups-version",
   "document-format-supported",
   "job-password-encryption-supported",
+  "job-presets-supported",
   "marker-colors",
   "marker-high-levels",
   "marker-levels",
@@ -164,7 +168,12 @@ static ipp_t		*new_request(ipp_op_t op, int version, const char *uri,
 				     ppd_file_t *ppd,
 				     ipp_attribute_t *media_col_sup,
 				     ipp_attribute_t *doc_handling_sup,
-				     ipp_attribute_t *print_color_mode_sup);
+				     ipp_attribute_t *print_color_mode_sup,
+                                     ipp_attribute_t *presets_sup);
+static void          applyPreset(ipp_t *request,
+                                 ipp_attribute_t *supported,
+                                 const char *jobPresetName,
+                                 int finishingIsSet);
 static const char	*password_cb(const char *prompt, http_t *http,
 			             const char *method, const char *resource,
 			             int *user_data);
@@ -249,6 +258,7 @@ main(int  argc,				/* I - Number of command-line args */
   ipp_attribute_t *media_col_sup;	/* media-col-supported */
   ipp_attribute_t *operations_sup;	/* operations-supported */
   ipp_attribute_t *doc_handling_sup;	/* multiple-document-handling-supported */
+  ipp_attribute_t *presets_sup;         /* job-presets-supported */
   ipp_attribute_t *printer_state;	/* printer-state attribute */
   ipp_attribute_t *printer_accepting;	/* printer-is-accepting-jobs */
   ipp_attribute_t *print_color_mode_sup;/* Does printer support print-color-mode? */
@@ -388,7 +398,7 @@ main(int  argc,				/* I - Number of command-line args */
 #  endif /* HAVE_XPC */
   }
 #endif /* HAVE_GSSAPI */
-
+  
  /*
   * Get the (final) content type...
   */
@@ -820,21 +830,28 @@ main(int  argc,				/* I - Number of command-line args */
       trust = httpCredentialsGetTrust(creds, hostname);
       httpCredentialsString(creds, credinfo, sizeof(credinfo));
 
-      fprintf(stderr, "DEBUG: %s (%s)\n", trust_msgs[trust], cupsLastErrorString());
-      fprintf(stderr, "DEBUG: Printer credentials: %s\n", credinfo);
+      fprintf(stderr, "DEBUG: %s: %s %s. %s\n", __func__, hostname, trust_msgs[trust], cupsLastErrorString() ? cupsLastErrorString() : "");
+      fprintf(stderr, "DEBUG: %s Printer credentials: %s\n", __func__, credinfo);
 
       if (!httpLoadCredentials(NULL, &lcreds, hostname))
       {
         httpCredentialsString(lcreds, lcredinfo, sizeof(lcredinfo));
-	fprintf(stderr, "DEBUG: Stored credentials: %s\n", lcredinfo);
+        fprintf(stderr, "DEBUG: %s: Found stored credentials for %s: %s\n", __func__, hostname, lcredinfo);
       }
-      else
-        fputs("DEBUG: No stored credentials.\n", stderr);
-
+      else {
+        fprintf(stderr, "DEBUG: %s: No stored credentials for %s.\n", __func__, hostname);
+      }
+      
       update_reasons(NULL, "-cups-pki-invalid,cups-pki-changed,cups-pki-expired,cups-pki-unknown");
       if (trusts[trust])
       {
         update_reasons(NULL, trusts[trust]);
+        
+        // We'll report the error to the user and stop the queue. Forget the old
+        // certificate. Trying to print again will trust the printer's new certicate.
+        if (trust != HTTP_TRUST_OK) {
+          httpDeleteCredentials(hostname);
+        }
         return (CUPS_BACKEND_STOP);
       }
 
@@ -844,8 +861,12 @@ main(int  argc,				/* I - Number of command-line args */
         * Could not load the credentials, let's save the ones we have so we
         * can detect changes...
         */
-
-        httpSaveCredentials(NULL, creds, hostname);
+        int result = httpSaveCredentials(NULL, creds, hostname);
+        if (result) {
+          fprintf(stderr, "DEBUG: %s: Failed to save credentials for %s\n", __func__, hostname);
+        } else {
+          fprintf(stderr, "DEBUG: %s: Saved credentials for %s\n", __func__, hostname);
+        }
       }
 
       httpFreeCredentials(lcreds);
@@ -893,7 +914,8 @@ main(int  argc,				/* I - Number of command-line args */
   operations_sup       = NULL;
   doc_handling_sup     = NULL;
   print_color_mode_sup = NULL;
-
+  presets_sup          = NULL;
+  
   do
   {
    /*
@@ -1002,8 +1024,10 @@ main(int  argc,				/* I - Number of command-line args */
         const char *www_auth = httpGetField(http, HTTP_FIELD_WWW_AUTHENTICATE);
         				/* WWW-Authenticate field value */
 
-	if (!strncmp(www_auth, "Negotiate", 9))
-	  auth_info_required = "negotiate";
+        if (!strncmp(www_auth, "Negotiate", 9))
+          auth_info_required = "negotiate";
+        else if (!strncmp(www_auth, "Bearer", 6))
+          auth_info_required = "oauth";
         else if (www_auth[0])
           auth_info_required = "username,password";
 
@@ -1238,6 +1262,8 @@ main(int  argc,				/* I - Number of command-line args */
 					"multiple-document-handling-supported",
 					IPP_TAG_KEYWORD);
 
+    presets_sup = ippFindAttribute(supported, "job-presets-supported", IPP_TAG_BEGIN_COLLECTION);
+    
     report_printer_state(supported);
   }
   while (!job_canceled && ipp_status > IPP_STATUS_OK_CONFLICTING);
@@ -1276,6 +1302,7 @@ main(int  argc,				/* I - Number of command-line args */
 
       ippDelete(supported);
       httpClose(http);
+      http = NULL;
 
      /*
       * Sleep 5 seconds to keep the job from requeuing too rapidly...
@@ -1473,7 +1500,8 @@ main(int  argc,				/* I - Number of command-line args */
     request = new_request(IPP_OP_VALIDATE_JOB, version, uri, argv[2],
                           monitor.job_name, num_options, options, compression,
 			  copies_sup ? copies : 1, document_format, pc, ppd,
-			  media_col_sup, doc_handling_sup, print_color_mode_sup);
+			  media_col_sup, doc_handling_sup, print_color_mode_sup,
+                          presets_sup);
 
     response = cupsDoRequest(http, request, resource);
 
@@ -1539,7 +1567,9 @@ main(int  argc,				/* I - Number of command-line args */
 					/* WWW-Authenticate field value */
 
       if (!strncmp(www_auth, "Negotiate", 9))
-	auth_info_required = "negotiate";
+        auth_info_required = "negotiate";
+      else if (!strncmp(www_auth, "Bearer", 6))
+        auth_info_required = "oauth";
       else if (www_auth[0])
 	auth_info_required = "username,password";
 
@@ -1561,13 +1591,13 @@ main(int  argc,				/* I - Number of command-line args */
     else if (job_auth == NULL && ipp_status > IPP_STATUS_ERROR_BAD_REQUEST)
       goto cleanup;
   }
-
+  
  /*
   * Then issue the print-job request...
   */
 
   job_id = 0;
-
+  
   while (!job_canceled && copies_remaining > 0)
   {
    /*
@@ -1588,7 +1618,7 @@ main(int  argc,				/* I - Number of command-line args */
 			  version, uri, argv[2], monitor.job_name, num_options,
 			  options, compression, copies_sup ? copies : 1,
 			  document_format, pc, ppd, media_col_sup,
-			  doc_handling_sup, print_color_mode_sup);
+			  doc_handling_sup, print_color_mode_sup, presets_sup);
 
    /*
     * Do the request...
@@ -1729,6 +1759,8 @@ main(int  argc,				/* I - Number of command-line args */
 
 	  if (!strncmp(www_auth, "Negotiate", 9))
 	    auth_info_required = "negotiate";
+          else if (!strncmp(www_auth, "Bearer", 6))
+            auth_info_required = "oauth";
 	  else if (www_auth[0])
 	    auth_info_required = "username,password";
 	}
@@ -1916,6 +1948,8 @@ main(int  argc,				/* I - Number of command-line args */
       */
 
       fputs("JOBSTATE: cups-retry-as-raster\n", stderr);
+      job_should_retry_raster = true;
+
       if (job_id > 0)
 	cancel_job(http, uri, job_id, resource, argv[2], version);
 
@@ -2212,6 +2246,7 @@ main(int  argc,				/* I - Number of command-line args */
   ppdClose(ppd);
 
   httpClose(http);
+  http = NULL;
 
   ippDelete(supported);
 
@@ -2240,9 +2275,16 @@ main(int  argc,				/* I - Number of command-line args */
   else if (ipp_status == IPP_STATUS_ERROR_CUPS_ACCOUNT_AUTHORIZATION_FAILED)
     fputs("JOBSTATE: account-authorization-failed\n", stderr);
 
-  if (job_canceled)
+  if (job_should_retry_raster)
+    return (CUPS_BACKEND_RETRY_CURRENT);
+  if (job_canceled > 0)
     return (CUPS_BACKEND_OK);
-  else if (ipp_status == IPP_STATUS_ERROR_NOT_AUTHORIZED || ipp_status == IPP_STATUS_ERROR_FORBIDDEN || ipp_status == IPP_STATUS_ERROR_CUPS_AUTHENTICATION_CANCELED)
+  else if (job_canceled < 0) {
+    _cupsLangPrintFilter(stderr, "ERROR", _("Print job canceled at printer."));
+    return (CUPS_BACKEND_CANCEL);
+  }
+
+  if (ipp_status == IPP_STATUS_ERROR_NOT_AUTHORIZED || ipp_status == IPP_STATUS_ERROR_FORBIDDEN || ipp_status == IPP_STATUS_ERROR_CUPS_AUTHENTICATION_CANCELED)
     return (CUPS_BACKEND_AUTH_REQUIRED);
   else if (ipp_status == IPP_STATUS_ERROR_CUPS_ACCOUNT_LIMIT_REACHED ||
 	   ipp_status == IPP_STATUS_ERROR_CUPS_ACCOUNT_INFO_NEEDED ||
@@ -2255,7 +2297,7 @@ main(int  argc,				/* I - Number of command-line args */
     return (CUPS_BACKEND_FAILED);
   else if (ipp_status == IPP_STATUS_ERROR_REQUEST_VALUE ||
 	   ipp_status == IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES ||
-           ipp_status == IPP_STATUS_ERROR_DOCUMENT_FORMAT_NOT_SUPPORTED || job_canceled < 0)
+           ipp_status == IPP_STATUS_ERROR_DOCUMENT_FORMAT_NOT_SUPPORTED)
   {
     if (ipp_status == IPP_STATUS_ERROR_REQUEST_VALUE)
       _cupsLangPrintFilter(stderr, "ERROR", _("Print job too large."));
@@ -2265,8 +2307,6 @@ main(int  argc,				/* I - Number of command-line args */
     else if (ipp_status == IPP_STATUS_ERROR_ATTRIBUTES_OR_VALUES)
       _cupsLangPrintFilter(stderr, "ERROR",
                            _("Printer cannot print with supplied options."));
-    else
-      _cupsLangPrintFilter(stderr, "ERROR", _("Print job canceled at printer."));
 
     return (CUPS_BACKEND_CANCEL);
   }
@@ -2419,6 +2459,83 @@ debug_attributes(ipp_t *ipp)		/* I - Request or response message */
   fprintf(stderr, "DEBUG: ---- %s ----\n", ippTagString(IPP_TAG_END));
 }
 
+static void
+update_monitor_job_state_from_get_job_attributes(
+			 _cups_monitor_t* monitor,
+			 ipp_t* response)
+{
+  ipp_attribute_t* attr;
+
+  if ((attr = ippFindAttribute(response, "job-state-reasons",
+			       IPP_TAG_KEYWORD)) != NULL)
+  {
+    int	i, new_reasons = 0;	/* Looping var, new reasons */
+
+    for (i = 0; i < attr->num_values; i ++)
+    {
+      if (!strcmp(attr->values[i].string.text, "account-authorization-failed"))
+	new_reasons |= _CUPS_JSR_ACCOUNT_AUTHORIZATION_FAILED;
+      else if (!strcmp(attr->values[i].string.text, "account-closed"))
+	new_reasons |= _CUPS_JSR_ACCOUNT_CLOSED;
+      else if (!strcmp(attr->values[i].string.text, "account-info-needed"))
+	new_reasons |= _CUPS_JSR_ACCOUNT_INFO_NEEDED;
+      else if (!strcmp(attr->values[i].string.text, "account-limit-reached"))
+	new_reasons |= _CUPS_JSR_ACCOUNT_LIMIT_REACHED;
+      else if (!strcmp(attr->values[i].string.text, "job-password-wait"))
+	new_reasons |= _CUPS_JSR_JOB_PASSWORD_WAIT;
+      else if (!strcmp(attr->values[i].string.text, "job-release-wait"))
+	new_reasons |= _CUPS_JSR_JOB_RELEASE_WAIT;
+      else if (!strcmp(attr->values[i].string.text, "document-format-error"))
+	new_reasons |= _CUPS_JSR_DOCUMENT_FORMAT_ERROR;
+      else if (!strcmp(attr->values[i].string.text, "document-unprintable"))
+	new_reasons |= _CUPS_JSR_DOCUMENT_UNPRINTABLE;
+
+      if (!job_canceled && (!strncmp(attr->values[i].string.text, "job-canceled-", 13) || !strcmp(attr->values[i].string.text, "aborted-by-system")))
+	job_canceled = 1;
+    }
+
+    if (new_reasons != monitor->job_reasons)
+    {
+      if (new_reasons & _CUPS_JSR_ACCOUNT_AUTHORIZATION_FAILED)
+	fputs("JOBSTATE: account-authorization-failed\n", stderr);
+      else if (new_reasons & _CUPS_JSR_ACCOUNT_CLOSED)
+	fputs("JOBSTATE: account-closed\n", stderr);
+      else if (new_reasons & _CUPS_JSR_ACCOUNT_INFO_NEEDED)
+	fputs("JOBSTATE: account-info-needed\n", stderr);
+      else if (new_reasons & _CUPS_JSR_ACCOUNT_LIMIT_REACHED)
+	fputs("JOBSTATE: account-limit-reached\n", stderr);
+      else if (new_reasons & _CUPS_JSR_JOB_PASSWORD_WAIT)
+	fputs("JOBSTATE: job-password-wait\n", stderr);
+      else if (new_reasons & _CUPS_JSR_JOB_RELEASE_WAIT)
+	fputs("JOBSTATE: job-release-wait\n", stderr);
+      else if (new_reasons & (_CUPS_JSR_DOCUMENT_FORMAT_ERROR | _CUPS_JSR_DOCUMENT_UNPRINTABLE))
+      {
+	if (monitor->retryable)
+	{
+	  /*
+	   * Can't print this, so retry as raster...
+	   */
+
+	  job_canceled = 1;
+	  fputs("JOBSTATE: cups-retry-as-raster\n", stderr);
+	  job_should_retry_raster = true;
+	}
+	else if (new_reasons & _CUPS_JSR_DOCUMENT_FORMAT_ERROR)
+	{
+	  fputs("JOBSTATE: document-format-error\n", stderr);
+	}
+	else
+	{
+	  fputs("JOBSTATE: document-unprintable\n", stderr);
+	}
+      }
+      else
+	fputs("JOBSTATE: job-printing\n", stderr);
+
+      monitor->job_reasons = new_reasons;
+    }
+  }
+}
 
 /*
  * 'monitor_printer()' - Monitor the printer state.
@@ -2535,6 +2652,9 @@ monitor_printer(
 	  monitor->job_state = (ipp_jstate_t)attr->values[0].integer;
 	else
 	  monitor->job_state = IPP_JSTATE_COMPLETED;
+
+	if (job_canceled == 0)
+	  update_monitor_job_state_from_get_job_attributes(monitor, response);
       }
       else if (response)
       {
@@ -2588,89 +2708,14 @@ monitor_printer(
 
       if (!job_canceled &&
           (monitor->job_state == IPP_JSTATE_CANCELED ||
-	   monitor->job_state == IPP_JSTATE_ABORTED))
+           monitor->job_state == IPP_JSTATE_ABORTED))
       {
 	job_canceled = -1;
 	fprintf(stderr, "DEBUG: (monitor) job_canceled = -1\n");
       }
 
-      if ((attr = ippFindAttribute(response, "job-state-reasons",
-                                   IPP_TAG_KEYWORD)) != NULL)
-      {
-        int	i, new_reasons = 0;	/* Looping var, new reasons */
-
-        for (i = 0; i < attr->num_values; i ++)
-        {
-          if (!strcmp(attr->values[i].string.text, "account-authorization-failed"))
-            new_reasons |= _CUPS_JSR_ACCOUNT_AUTHORIZATION_FAILED;
-          else if (!strcmp(attr->values[i].string.text, "account-closed"))
-            new_reasons |= _CUPS_JSR_ACCOUNT_CLOSED;
-          else if (!strcmp(attr->values[i].string.text, "account-info-needed"))
-            new_reasons |= _CUPS_JSR_ACCOUNT_INFO_NEEDED;
-          else if (!strcmp(attr->values[i].string.text, "account-limit-reached"))
-            new_reasons |= _CUPS_JSR_ACCOUNT_LIMIT_REACHED;
-          else if (!strcmp(attr->values[i].string.text, "job-password-wait"))
-            new_reasons |= _CUPS_JSR_JOB_PASSWORD_WAIT;
-          else if (!strcmp(attr->values[i].string.text, "job-release-wait"))
-            new_reasons |= _CUPS_JSR_JOB_RELEASE_WAIT;
-          else if (!strcmp(attr->values[i].string.text, "document-format-error"))
-            new_reasons |= _CUPS_JSR_DOCUMENT_FORMAT_ERROR;
-          else if (!strcmp(attr->values[i].string.text, "document-unprintable"))
-            new_reasons |= _CUPS_JSR_DOCUMENT_UNPRINTABLE;
-
-	  if (!job_canceled && (!strncmp(attr->values[i].string.text, "job-canceled-", 13) || !strcmp(attr->values[i].string.text, "aborted-by-system")))
-            job_canceled = 1;
-        }
-
-        if (new_reasons != monitor->job_reasons)
-        {
-	  if (new_reasons & _CUPS_JSR_ACCOUNT_AUTHORIZATION_FAILED)
-	    fputs("JOBSTATE: account-authorization-failed\n", stderr);
-	  else if (new_reasons & _CUPS_JSR_ACCOUNT_CLOSED)
-	    fputs("JOBSTATE: account-closed\n", stderr);
-	  else if (new_reasons & _CUPS_JSR_ACCOUNT_INFO_NEEDED)
-	    fputs("JOBSTATE: account-info-needed\n", stderr);
-	  else if (new_reasons & _CUPS_JSR_ACCOUNT_LIMIT_REACHED)
-	    fputs("JOBSTATE: account-limit-reached\n", stderr);
-	  else if (new_reasons & _CUPS_JSR_JOB_PASSWORD_WAIT)
-	    fputs("JOBSTATE: job-password-wait\n", stderr);
-	  else if (new_reasons & _CUPS_JSR_JOB_RELEASE_WAIT)
-	    fputs("JOBSTATE: job-release-wait\n", stderr);
-          else if (new_reasons & (_CUPS_JSR_DOCUMENT_FORMAT_ERROR | _CUPS_JSR_DOCUMENT_UNPRINTABLE))
-          {
-            if (monitor->retryable)
-            {
-             /*
-              * Can't print this, so retry as raster...
-              */
-
-              job_canceled = 1;
-              fputs("JOBSTATE: cups-retry-as-raster\n", stderr);
-	    }
-	    else if (new_reasons & _CUPS_JSR_DOCUMENT_FORMAT_ERROR)
-	    {
-	      fputs("JOBSTATE: document-format-error\n", stderr);
-	    }
-	    else
-	    {
-	      fputs("JOBSTATE: document-unprintable\n", stderr);
-	    }
-          }
-	  else
-	    fputs("JOBSTATE: job-printing\n", stderr);
-
-	  monitor->job_reasons = new_reasons;
-        }
-      }
-
       ippDelete(response);
 
-      fprintf(stderr, "DEBUG: (monitor) job-state = %s\n", ippEnumString("job-state", (int)monitor->job_state));
-
-      if (!job_canceled &&
-          (monitor->job_state == IPP_JSTATE_CANCELED ||
-	   monitor->job_state == IPP_JSTATE_ABORTED))
-	job_canceled = -1;
     }
 
    /*
@@ -2711,10 +2756,22 @@ monitor_printer(
   */
 
   httpClose(http);
+  http = NULL;
 
   return (NULL);
 }
 
+/*
+ * 'optionsContainFinishingRequest()' - Return true if the options contain an explitic finishings request
+ */
+
+static int
+optionsContainFinishingRequest( int num_options, cups_option_t *options )
+{
+  return cupsGetOption( "StapleLocation", num_options, options ) ||
+         cupsGetOption( "FoldType", num_options, options ) ||
+         cupsGetOption( "PunchMedia", num_options, options );
+}
 
 /*
  * 'new_request()' - Create a new print creation or validation request.
@@ -2736,13 +2793,16 @@ new_request(
     ppd_file_t      *ppd,		/* I - PPD file data */
     ipp_attribute_t *media_col_sup,	/* I - media-col-supported values */
     ipp_attribute_t *doc_handling_sup,  /* I - multiple-document-handling-supported values */
-    ipp_attribute_t *print_color_mode_sup)
+    ipp_attribute_t *print_color_mode_sup,
+    ipp_attribute_t *presets_sup)
 					/* I - Printer supports print-color-mode */
 {
   ipp_t		*request;		/* Request data */
   const char	*keyword;		/* PWG keyword */
-
-
+  const char *jobPresetName;
+  int isFinishingSet = 1;
+  int isSidesSet = 1;
+  
  /*
   * Create the IPP request...
   */
@@ -2794,8 +2854,18 @@ new_request(
 
   if (num_options > 0)
   {
+    
     if (pc)
     {
+      
+      /*
+       * _cupsConvertOptions() will set a finishings value (none) even if there isn't one requested. Here,
+       * prior to _cupsConvertOptions() we rememeber whether there is an explicit finishings request.
+       */
+      isFinishingSet = optionsContainFinishingRequest( num_options, options );
+          
+      isSidesSet = cupsGetOption("sides", num_options, options) != NULL;
+      
      /*
       * Send standard IPP attributes...
       */
@@ -2803,7 +2873,17 @@ new_request(
       fputs("DEBUG: Adding standard IPP operation/job attributes.\n", stderr);
 
       copies = _cupsConvertOptions(request, ppd, pc, media_col_sup, doc_handling_sup, print_color_mode_sup, user, format, copies, num_options, options);
-
+      
+      /* If "sides" wasn't explicitly set then remove the PPD default and use the printer's default
+       */
+      if (!isSidesSet) {
+        ipp_attribute_t *sidesAttr = ippFindAttribute(request, "sides", IPP_TAG_KEYWORD);
+        
+        if (sidesAttr) {
+          fprintf(stderr, "DEBUG: %s: Defaulting to printer's sides setting.\n", __func__);
+          ippDeleteAttribute(request, sidesAttr);
+        }
+      }
      /*
       * Map FaxOut options...
       */
@@ -2864,6 +2944,13 @@ new_request(
 
     if (copies > 1 && (!pc || copies <= pc->max_copies))
       ippAddInteger(request, IPP_TAG_JOB, IPP_TAG_INTEGER, "copies", copies);
+    
+    if ((jobPresetName = cupsGetOption("preset-name", num_options, options)) != NULL)
+    {
+      fprintf(stderr, "DEBUG: Applying preset: %s\n", jobPresetName);
+      applyPreset(request, presets_sup, jobPresetName, isFinishingSet );
+    }
+    
   }
 
   fprintf(stderr, "DEBUG: IPP/%d.%d %s #%d\n", version / 10, version % 10, ippOpString(ippGetOperation(request)), ippGetRequestId(request));
@@ -2872,6 +2959,61 @@ new_request(
   return (request);
 }
 
+static ipp_t *findPresetByName(ipp_attribute_t *presets, const char *jobPresetName)
+{
+  ipp_t  *foundPreset = NULL;
+  
+  int count = ippGetCount(presets);
+  for (int i = 0; i < count; i++)
+  {
+    ipp_t *aPreset = ippGetCollection(presets, i);
+    const char *preset_name = ippGetString(ippFindAttribute(aPreset, "preset-name", IPP_TAG_ZERO), 0, NULL);
+    if (preset_name && !strcmp(preset_name, jobPresetName)) {
+      foundPreset = aPreset;
+      break;
+    }
+  }
+  
+  return foundPreset;
+}
+
+/*
+ * 'applyPreset()' - If the printer supports the named preset then apply the preset's attributes to the request.
+ */
+static void applyPreset(ipp_t *request, ipp_attribute_t *presets_supported, const char *jobPresetName, int optionsRequestedAFinishing )
+{
+  ipp_t *presets_col = findPresetByName(presets_supported, jobPresetName);
+  
+  for (ipp_attribute_t *presets_attr = ippFirstAttribute(presets_col); presets_attr; presets_attr = ippNextAttribute(presets_col))
+  {
+    // Don't copy over the preset-name.
+    // For the other attributes, if the attribute is not already in the request,
+    // then add the preset attribute to the request.
+    const char *attrName = ippGetName(presets_attr);
+
+    if (attrName && strcmp(attrName, "preset-name") && strcmp(attrName, "copies"))
+    {
+      ipp_attribute_t *existing_attr = ippFindAttribute(request, attrName, IPP_TAG_ZERO);
+      
+      // If there wasn't an explicit finishings request then take the setting from the preset.
+      int forceFinishingFromPreset = !strcmp( attrName, "finishings") && !optionsRequestedAFinishing;
+      
+      if (!existing_attr || forceFinishingFromPreset)
+      {
+        fprintf(stderr, "DEBUG: adding preset attribute: %s\n", attrName);
+        if (existing_attr) {
+          ippDeleteAttribute(request, existing_attr);
+        }
+        ippSetGroupTag(presets_col, &presets_attr, IPP_TAG_JOB);
+        ippCopyAttribute(request, presets_attr, 0);
+      }
+      else
+      {
+        fprintf(stderr, "DEBUG: skipping %s preset attribute because it is already set.\n", attrName);
+      }
+    }
+  }
+}
 
 /*
  * 'password_cb()' - Disable the password prompt for cupsDoFileRequest().
@@ -3075,14 +3217,14 @@ report_printer_state(ipp_t *ipp)	/* I - IPP response */
   * Report alerts and messages...
   */
 
-  if ((pa = ippFindAttribute(ipp, "printer-alert", IPP_TAG_TEXT)) != NULL)
+  if ((pa = ippFindAttribute(ipp, "printer-alert", IPP_TAG_STRING)) != NULL && ippGetGroupTag(pa) != IPP_TAG_UNSUPPORTED_GROUP)
     report_attr(pa);
 
-  if ((pam = ippFindAttribute(ipp, "printer-alert-message",
-                              IPP_TAG_TEXT)) != NULL)
+    /*** REMINDSMA: printer-alert-message may be a misnaming of printer-alert-description */
+  if ((pam = ippFindAttribute(ipp, "printer-alert-message", IPP_TAG_TEXT)) != NULL && ippGetGroupTag(pam) != IPP_TAG_UNSUPPORTED_GROUP)
     report_attr(pam);
 
-  if ((pmja = ippFindAttribute(ipp, "printer-mandatory-job-attributes", IPP_TAG_KEYWORD)) != NULL)
+  if ((pmja = ippFindAttribute(ipp, "printer-mandatory-job-attributes", IPP_TAG_KEYWORD)) != NULL && ippGetGroupTag(pmja) != IPP_TAG_UNSUPPORTED_GROUP)
   {
     int	i,				/* Looping var */
 	count = ippGetCount(pmja);	/* Number of values */
@@ -3103,7 +3245,7 @@ report_printer_state(ipp_t *ipp)	/* I - IPP response */
   }
 
   if ((psm = ippFindAttribute(ipp, "printer-state-message",
-                              IPP_TAG_TEXT)) != NULL)
+                              IPP_TAG_TEXT)) != NULL && ippGetGroupTag(pa) != IPP_TAG_UNSUPPORTED_GROUP)
   {
     char	*ptr;			/* Pointer into message */
 
@@ -3203,7 +3345,8 @@ run_as_user(char       *argv[],		/* I - Command-line arguments */
 	    const char *device_uri,	/* I - Device URI */
 	    int        fd)		/* I - File to print */
 {
-  const char		*auth_negotiate;/* AUTH_NEGOTIATE env var */
+  const char		*auth_negotiate,/* AUTH_NEGOTIATE env var */
+			*content_type;	/* [FINAL_]CONTENT_TYPE env vars */
   xpc_connection_t	conn;		/* Connection to XPC service */
   xpc_object_t		request;	/* Request message dictionary */
   __block xpc_object_t	response;	/* Response message dictionary */
@@ -3266,6 +3409,10 @@ run_as_user(char       *argv[],		/* I - Command-line arguments */
                             getenv("AUTH_INFO_REQUIRED"));
   if ((auth_negotiate = getenv("AUTH_NEGOTIATE")) != NULL)
     xpc_dictionary_set_string(request, "auth-negotiate", auth_negotiate);
+  if ((content_type = getenv("CONTENT_TYPE")) != NULL)
+    xpc_dictionary_set_string(request, "content-type", content_type);
+  if ((content_type = getenv("FINAL_CONTENT_TYPE")) != NULL)
+    xpc_dictionary_set_string(request, "final-content-type", content_type);
   xpc_dictionary_set_fd(request, "stdin", fd);
   xpc_dictionary_set_fd(request, "stderr", 2);
   xpc_dictionary_set_fd(request, "side-channel", CUPS_SC_FD);

@@ -1007,8 +1007,10 @@ show_classes(const char *dests)		/* I - Destinations */
 	if ((response2 = cupsDoRequest(http2, request, "/")) != NULL)
 	  members = ippFindAttribute(response2, "member-names", IPP_TAG_NAME);
 
-	if (http2)
+	if (http2) {
 	  httpClose(http2);
+	  http2 = NULL;
+	}
       }
 
      /*
@@ -1294,8 +1296,8 @@ show_jobs(const char *dests,		/* I - Destinations */
 		*message,		/* Pointer to job-printer-state-message */
 		*time_at;		/* time-at-xxx attribute name to use */
   int		rank,			/* Rank in queue */
-		jobid,			/* job-id */
-		size;			/* job-k-octets */
+                jobid,			/* job-id */
+                size;			/* job-k-octets */
   time_t	jobtime;		/* time-at-creation */
   char		temp[255],		/* Temporary buffer */
 		date[255];		/* Date buffer */
@@ -2027,6 +2029,7 @@ show_scheduler(void)
   {
     _cupsLangPuts(stdout, _("scheduler is running"));
     httpClose(http);
+    http = NULL;
   }
   else
     _cupsLangPuts(stdout, _("scheduler is not running"));

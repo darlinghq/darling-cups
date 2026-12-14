@@ -909,6 +909,7 @@ _cupsCreateDest(const char *name,	/* I - Printer name */
   {
     ippDelete(response);
     httpClose(http);
+    http = NULL;
     return (NULL);
   }
 
@@ -935,6 +936,7 @@ _cupsCreateDest(const char *name,	/* I - Printer name */
   ippDelete(response);
 
   httpClose(http);
+  http = NULL;
 
   return (uri);
 }
@@ -3320,6 +3322,12 @@ cups_dnssd_unquote(char       *dst,	/* I - Destination buffer */
     if (*src == '\\')
     {
       src ++;
+
+      if (src[0] == 0)
+      {
+        break;
+      }
+
       if (isdigit(src[0] & 255) && isdigit(src[1] & 255) &&
           isdigit(src[2] & 255))
       {
