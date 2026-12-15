@@ -2,7 +2,7 @@
 
 ## Upstream URL
 
-https://github.com/apple-oss-distributions/cups/tree/cups-494.1
+https://github.com/apple-oss-distributions/cups/tree/cups-522.4
 
 ## Updating Source
 

@@ -119,6 +119,7 @@ main(int  argc,				/* I - Number of command-line arguments */
 		if (i >= argc)
 		{
 		  httpClose(http);
+		  http = NULL;
 
 		  usage();
 		}
@@ -183,6 +184,7 @@ main(int  argc,				/* I - Number of command-line arguments */
 
 	  default :
 	      httpClose(http);
+	      http = NULL;
 
 	      usage();
 	}
@@ -238,6 +240,7 @@ main(int  argc,				/* I - Number of command-line arguments */
 	                _("%s: Error - no default destination available."),
 			argv[0]);
       httpClose(http);
+      http = NULL;
       return (1);
     }
 
@@ -269,6 +272,7 @@ main(int  argc,				/* I - Number of command-line arguments */
   */
 
   httpClose(http);
+  http = NULL;
 
   return (0);
 }
@@ -318,10 +322,10 @@ show_jobs(const char *command,		/* I - Command name */
 		*jobname;		/* Pointer to job-name */
   ipp_jstate_t	jobstate;		/* job-state */
   int		jobid,			/* job-id */
-		jobsize,		/* job-k-octets */
 		jobcount,		/* Number of jobs */
 		jobcopies,		/* Number of copies */
-		rank;			/* Rank of job */
+		rank,			/* Rank of job */
+                jobsize;                /* job-k-octets */
   char		resource[1024];		/* Resource string */
   char		rankstr[255];		/* Rank string */
   char		namestr[1024];		/* Job name string */

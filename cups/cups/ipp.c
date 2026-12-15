@@ -36,6 +36,7 @@ static ssize_t		ipp_read_http(http_t *http, ipp_uchar_t *buffer,
 			              size_t length);
 static ssize_t		ipp_read_file(int *fd, ipp_uchar_t *buffer,
 			              size_t length);
+__attribute__((format(printf, 2, 3)))
 static void		ipp_set_error(ipp_status_t status, const char *format,
 			              ...);
 static _ipp_value_t	*ipp_set_value(ipp_t *ipp, ipp_attribute_t **attr,
@@ -2951,34 +2952,6 @@ ippReadIO(void       *src,		/* I - Data source */
 	  */
 
           tag = (ipp_tag_t)buffer[0];
-          if (tag == IPP_TAG_EXTENSION)
-          {
-           /*
-            * Read 32-bit "extension" tag...
-            */
-
-	    if ((*cb)(src, buffer, 4) < 4)
-	    {
-	      DEBUG_puts("1ippReadIO: Callback returned EOF/error");
-	      _cupsBufferRelease((char *)buffer);
-	      return (IPP_STATE_ERROR);
-	    }
-
-	    tag = (ipp_tag_t)((((((buffer[0] << 8) | buffer[1]) << 8) |
-	                        buffer[2]) << 8) | buffer[3]);
-
-            if (tag & IPP_TAG_CUPS_CONST)
-            {
-             /*
-              * Fail if the high bit is set in the tag...
-              */
-
-	      _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("IPP extension tag larger than 0x7FFFFFFF."), 1);
-	      DEBUG_printf(("1ippReadIO: bad tag 0x%x.", tag));
-	      _cupsBufferRelease((char *)buffer);
-	      return (IPP_STATE_ERROR);
-            }
-          }
 
 	  if (tag == IPP_TAG_END)
 	  {
@@ -3115,6 +3088,14 @@ ippReadIO(void       *src,		/* I - Data source */
 
                   if (ippSetValueTag(ipp, &attr, tag) == 0)
                   {
+		    // If that failed, and we were converting from IPP_TAG_NAME to IPP_TAG_TEXT, then
+		    // act like we did before and let it slide; other conversions should still be failed
+		    if (value_tag == IPP_TAG_NAME && tag == IPP_TAG_TEXT) {
+		      // this is the epson fax case
+		    } else if (value_tag == IPP_TAG_TEXT && tag == IPP_TAG_NAME) {
+		      // We can allow this as well
+		    } else {
+		      // We'll fail this one
                       _cupsSetError(IPP_STATUS_ERROR_INTERNAL,
                                     _("IPP 1setOf attribute with incompatible value "
                                       "tags."), 1);
@@ -3122,6 +3103,7 @@ ippReadIO(void       *src,		/* I - Data source */
                                     attr->name, ippTagString(value_tag), ippTagString(tag)));
                       _cupsBufferRelease((char *)buffer);
                       return (IPP_STATE_ERROR);
+		    }
                   }
 	      }
             }
@@ -3223,7 +3205,7 @@ ippReadIO(void       *src,		/* I - Data source */
 
 	    if ((*cb)(src, buffer, (size_t)n) < n)
 	    {
-	      _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to read IPP attribute name."), 1);
+              _cupsSetError(IPP_STATUS_ERROR_INTERNAL, _("Unable to read IPP attribute name."), 1);
 	      DEBUG_puts("1ippReadIO: unable to read IPP attribute name.");
 	      _cupsBufferRelease((char *)buffer);
 	      return (IPP_STATE_ERROR);
@@ -3656,6 +3638,22 @@ ippReadIO(void       *src,		/* I - Data source */
     default :
         break; /* anti-compiler-warning-code */
   }
+
+#if 0
+
+  /* REMINDSMA: I'd like to put this in earlier in a cycle; but to
+   * address 78420280 I'll restrict it just to the ipp->ppd path.
+   * Cloned to 80055972 */
+
+  if (ipp->state == IPP_STATE_IDLE || ipp->state == IPP_STATE_DATA)
+  {
+    if (! ippValidateAttributes(ipp))
+    {
+      DEBUG_printf(("1ippReadIO: ipp attributes invalid - %s.", cupsLastErrorString()));
+      ipp->state = IPP_STATE_ERROR;
+    }
+  }
+#endif
 
   DEBUG_printf(("1ippReadIO: returning ipp->state=%d.", ipp->state));
   _cupsBufferRelease((char *)buffer);
@@ -5049,7 +5047,7 @@ ippValidateAttribute(
 	      break;
 	  }
 
-	  if (*ptr || ptr == attr->values[i].string.text)
+	  if (*ptr)
 	  {
 	    ipp_set_error(IPP_STATUS_ERROR_BAD_REQUEST, _("\"%s\": Bad keyword value \"%s\" - invalid character (RFC 8011 section 5.1.4)."), attr->name, attr->values[i].string.text);
 	    return (0);
@@ -5275,6 +5273,27 @@ ippWrite(http_t *http,			/* I - HTTP connection */
 
   if (!http)
     return (IPP_STATE_ERROR);
+
+  /*
+   * Serialize the request to the http stream.
+   *
+   * REMINDSMA: The illogic here seems to be that cupsSendRequest will mitigate an immediate 401
+   * and then retransmit the body (so we need to fix up the user name there, maybe)
+   * but a 100 will have cupsSendRequest exit and the subsequent cupsGetResponse have to deal
+   * with the 401, and we don't have a body to rewrite there.
+   * So, if we're looping on sending and the user must change, this is the only
+   * reliable place to rewrite it.
+   *
+   * Oh, and to make all this worse, third party tools (eg, ipptool) expect to be able
+   * to have their own version of the cupsSendRequest/cupsGetResponse loop.
+   */
+
+  if (http->rewriteRequestingUser != NULL) {
+    ipp_attribute_t* req_name = ippFindAttribute(ipp, "requesting-user-name", IPP_TAG_ZERO);
+    if (req_name != NULL && strcmp(ippGetString(req_name, 0, NULL), http->rewriteRequestingUser) != 0) {
+      ippSetString(ipp, &req_name, 0, http->rewriteRequestingUser);
+    }
+  }
 
   return (ippWriteIO(http, (ipp_iocb_t)httpWrite2, http->blocking, NULL, ipp));
 }

@@ -75,6 +75,10 @@ typedef enum
 #define PRINTCAP_SOLARIS	1	/* Solaris lpsched format */
 #define PRINTCAP_PLIST		2	/* macOS plist format */
 
+/*
+ * Max Lengths..
+ */
+#define MAX_PATH_LENGTH         1024
 
 /*
  * ServerAlias data...
@@ -90,6 +94,11 @@ typedef struct
 /*
  * Globals...
  */
+
+// this will setup ConfigurationFile and CupsFilesFile if necessary
+extern bool cupsdValidatePathsForConfigurationFiles(void);
+
+VAR bool		 ConfigurationDirManaged VALUE(false);	/* are ConfigurationFile and CupsFilesFile in the management directory */
 
 VAR char		*ConfigurationFile	VALUE(NULL),
 					/* cupsd.conf file to use */

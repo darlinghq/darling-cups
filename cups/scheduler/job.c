@@ -514,7 +514,7 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
 					/* Job title string */
 			copies[255],	/* # copies string */
 			*options,	/* Options string */
-			*envp[MAX_ENV + 21],
+			*envp[MAX_ENV + 25],
 					/* Environment variables */
 			charset[255],	/* CHARSET env variable */
 			class_name[255],/* CLASS env variable */
@@ -895,6 +895,7 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
 
   sprintf(jobid, "%d", job->id);
 
+  // REMINDSMA: See my comment below, re: Anger
   argv[0] = job->printer->name;
   argv[1] = jobid;
   argv[2] = job->username;
@@ -1040,6 +1041,17 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
     strlcpy(auth_info_required, "AUTH_INFO_REQUIRED=none",
 	    sizeof(auth_info_required));
 
+  // You know, there's a place up above that carefully defines
+  // envp as being MAX_ENV (100) + (now) 25.
+  // And I bet cupsdLoadEnv doesn't know that.
+  // As a side effect of cupsdLoadEnv's implementation
+  // there may be no more than MAX_ENV, but this invocation
+  // is telling cupsdLoadEnv that there is MAX_ENV + 25 (today!)
+  // and I will bet you a color stylewriter that this is going
+  // to bite someone in the future.  SO I leave this comment here
+  // in the hopes that someone down the line, will search and find that
+  // 25 (was 22!  Up from 21!) is a magic constant that will make
+  // their lives just a little more miserable.
   envc = cupsdLoadEnv(envp, (int)(sizeof(envp) / sizeof(envp[0])));
 
   envp[envc ++] = charset;
@@ -1087,6 +1099,30 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
 
   envp[envc ++] = auth_info_required;
 
+#define OAUTH_URI_EQUALS    "AUTH_OAUTH_URI="
+#define OAUTH_SCOPE_EQUALS  "AUTH_OAUTH_SCOPE="
+#define SOURCE_APP_EQUALS   "APPLE_SOURCE_APP="
+
+  char oauth_uri[IPP_MAX_URI            + strlen(OAUTH_URI_EQUALS)];
+  char oauth_scope[IPP_MAX_OCTETSTRING  + strlen(OAUTH_SCOPE_EQUALS)];
+  char source_app[IPP_MAX_URI           + strlen(SOURCE_APP_EQUALS)];
+
+  if (strstr(auth_info_required, "oauth") != NULL) {
+    if (job->printer->oauth_uri) {
+      snprintf(oauth_uri, sizeof(oauth_uri), "%s%s", OAUTH_URI_EQUALS, job->printer->oauth_uri);
+      envp[envc ++] = oauth_uri;
+    }
+    if (job->printer->oauth_scope) {
+      snprintf(oauth_scope, sizeof(oauth_scope), "%s%s", OAUTH_SCOPE_EQUALS, job->printer->oauth_scope);
+      envp[envc ++] = oauth_scope;
+    }
+  }
+
+  if (job->printer->source_app) {
+    snprintf(source_app, sizeof(source_app), "%s%s", SOURCE_APP_EQUALS, job->printer->source_app);
+    envp[envc ++] = source_app;
+  }
+
   for (i = 0;
        i < (int)(sizeof(job->auth_env) / sizeof(job->auth_env[0]));
        i ++)
@@ -1097,6 +1133,8 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
 
   if (job->auth_uid)
     envp[envc ++] = job->auth_uid;
+  if (job->auth_bearer_uid)
+    envp[envc ++] = job->auth_bearer_uid;
 
   envp[envc] = NULL;
 
@@ -1304,6 +1342,7 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
 
   cupsdClosePipe(filterfds[slot]);
 
+  // REMINDSMA: This makes me unreasonably angry
   for (i = 6; i < argc; i ++)
     free(argv[i]);
   free(argv);
@@ -1401,6 +1440,7 @@ cupsdDeleteJob(cupsd_job_t       *job,	/* I - Job */
        i ++)
     cupsdClearString(job->auth_env + i);
   cupsdClearString(&job->auth_uid);
+  cupsdClearString(&job->auth_bearer_uid);
 
   if (action == CUPSD_JOB_PURGE)
     remove_job_files(job);
@@ -1537,6 +1577,188 @@ cupsdGetUserJobCount(
   return (count);
 }
 
+/*
+ * Purge old files that have become obviously stranded
+ * this is based on the current file name scheme of:
+ * one of a, c or d; 5 decimal digits; optional - and
+ * subsequent characters.
+ */
+
+#define CONTROL_NAME_MIN 6
+#define CONTROL_NAME_MAX 32
+
+enum Kind {
+  eNoKind,
+  eCtrl,
+  eAuth,
+  eData,
+};
+
+struct Entries {
+  char      name[CONTROL_NAME_MAX];
+  enum Kind kind;
+  uint      seen[(int) (1 + eData)];
+};
+
+static void removeRequestFile(const char* name)
+{
+  char path[PATH_MAX];
+  snprintf(path, sizeof(path), "%s/%s", RequestRoot, name);
+
+  cupsdLogMessage(CUPSD_LOG_NOTICE, "Removing orphan request file: '%s'", name);
+
+  cupsdUnlinkOrRemoveFile(path);
+}
+
+static Boolean isEntryInJobArray(struct Entries* e)
+{
+  // this works for [ac]XXXXX and dXXXXX-YYY; atoi stops at the -
+  int num = atoi(&e->name[1]);
+
+  for (cupsd_job_t* job = cupsArrayFirst(Jobs); job != NULL; job = cupsArrayNext(Jobs)) {
+    if (job->id == num) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+static int handle_orphans(struct Entries* entries, uint count)
+{
+  int ctDeleted = 0;
+
+  for (uint o = 0;  o < (count - 1);  o++) {
+    struct Entries* cursor = &entries[o];
+
+    for (uint i = o + 1; i < count; i++) {
+      struct Entries* now = &entries[i];
+
+      if (memcmp(&cursor->name[1], &now->name[1], 5) == 0) {
+	cursor->seen[now->kind]++;
+	now->seen[cursor->kind]++;
+      }
+    }
+  }
+
+/*
+  for (uint i = 0; i < count; i++) {
+    struct Entries* now = &entries[i];
+    fprintf(stderr, "%.32s %d %d %d %d\n", now->name, now->kind, now->seen[0], now->seen[1], now->seen[2]);
+  }
+*/
+
+  for (uint i = 0; i < count; i++) {
+    struct Entries* now = &entries[i];
+
+    switch (now->kind) {
+      default:
+	continue;
+
+      case eCtrl:
+	// For control files, if we have any data files, we keep it
+	if (now->seen[eData] > 0)
+	  continue;
+	break;
+
+	// For data files, we need a control file
+      case eData:
+	if (now->seen[eCtrl] > 0)
+	  continue;
+	break;
+
+	// For auth, we need to see both the others
+      case eAuth:
+	if (now->seen[eCtrl] > 0 && now->seen[eData] > 0)
+	  continue;
+	break;
+    }
+
+    // remove this orphan if it isn't otherwise referenced by the actively scanned Jobs
+    // array.
+    if (! isEntryInJobArray(now)) {
+      ctDeleted++;
+      removeRequestFile(now->name);
+    }
+  }
+
+  return ctDeleted;
+}
+
+// this always consumes src
+static struct Entries* moreEntries(struct Entries* src, uint oldNum)
+{
+  uint num = oldNum + 10;
+  struct Entries* narray = (struct Entries*) calloc(num, sizeof(struct Entries));
+  if (narray != NULL) {
+    memcpy(narray, src, oldNum * sizeof(struct Entries));
+  }
+  free(src);
+  return narray;
+}
+
+static int purge_orphan_request_data()
+{
+  uint ctEntries = 0;
+  uint allocEntries = 0;
+  struct Entries* entries = NULL;
+
+  cups_dir_t* dir = cupsDirOpen(RequestRoot);
+
+  if (dir != NULL) {
+    cups_dentry_t* p;
+
+    while ((p = cupsDirRead(dir)) != NULL) {
+      if (S_ISREG(p->fileinfo.st_mode)) {
+	size_t nameLen = strlen(p->filename);
+
+	if (nameLen < CONTROL_NAME_MIN || nameLen >= CONTROL_NAME_MAX) {
+	  continue;
+	}
+
+	enum Kind kind = eNoKind;
+
+	char ch = p->filename[0];
+	if (ch == 'a')
+	  kind = eAuth;
+	else if (ch == 'c')
+	  kind = eCtrl;
+	else if (ch == 'd')
+	  kind = eData;
+
+	if (kind != eNoKind) {
+	  if (ctEntries == allocEntries) {
+	    entries = moreEntries(entries, allocEntries);
+	    if (entries == NULL) {
+	      allocEntries = 0;
+	      ctEntries = 0;
+	      break;
+	    }
+	    allocEntries += 10;
+	  }
+	  entries[ctEntries].kind = kind;
+	  strlcpy(entries[ctEntries].name, p->filename, CONTROL_NAME_MAX);
+	  ctEntries++;
+	}
+      }
+    }
+
+    cupsDirClose(dir);
+  }
+
+  int ctDeleted = 0;
+
+  if (entries != NULL) {
+    if (ctEntries > 0) {
+      ctDeleted = handle_orphans(entries, ctEntries);
+    }
+
+    free(entries);
+  }
+
+  return ctDeleted;
+}
+
 
 /*
  * 'cupsdLoadAllJobs()' - Load all jobs from disk.
@@ -1633,11 +1855,17 @@ cupsdLoadAllJobs(void)
     load_next_job_id(filename);
   }
 
- /*
+  /*
+   * Lose orphan job data after we've done all the scanning,
+   * and force a clean of old jobs if we did remove anything.
+   */
+  int forceClean = (purge_orphan_request_data() > 0);
+
+  /*
   * Clean out old jobs as needed...
   */
 
-  if (MaxJobs > 0 && cupsArrayCount(Jobs) >= MaxJobs)
+  if (forceClean || (MaxJobs > 0 && cupsArrayCount(Jobs) >= MaxJobs))
     cupsdCleanJobs();
 }
 
@@ -1994,6 +2222,7 @@ cupsdLoadJob(cupsd_job_t *job)		/* I - Job */
 	 i ++)
       cupsdClearString(job->auth_env + i);
     cupsdClearString(&job->auth_uid);
+    cupsdClearString(&job->auth_bearer_uid);
 
     if ((fp = cupsFileOpen(jobfile, "r")) != NULL)
     {
@@ -2014,7 +2243,7 @@ cupsdLoadJob(cupsd_job_t *job)		/* I - Job */
           * Decode value...
           */
 
-          if (strcmp(line, "negotiate") && strcmp(line, "uid"))
+          if (strcmp(line, "negotiate") && strcmp(line, "uid") && strcmp(line, "bearer_uid"))
           {
 	    bytes = sizeof(data);
 	    httpDecode64_2(data, &bytes, value);
@@ -2029,6 +2258,11 @@ cupsdLoadJob(cupsd_job_t *job)		/* I - Job */
             cupsdSetStringf(&job->auth_uid, "AUTH_UID=%s", value);
             continue;
           }
+          else if (!strcmp(line, "bearer_uid"))
+          {
+            cupsdSetStringf(&job->auth_bearer_uid, "AUTH_BEARER_UID=%s", value);
+            continue;
+          }
           else if (i >= (int)(sizeof(job->auth_env) / sizeof(job->auth_env[0])))
             break;
 
@@ -2040,6 +2274,8 @@ cupsdLoadJob(cupsd_job_t *job)		/* I - Job */
 	    cupsdSetStringf(job->auth_env + i, "AUTH_PASSWORD=%s", data);
 	  else if (!strcmp(line, "negotiate"))
 	    cupsdSetStringf(job->auth_env + i, "AUTH_NEGOTIATE=%s", value);
+	  else if (!strcmp(line, "oauth"))
+	    cupsdSetStringf(job->auth_env + i, "AUTH_BEARER_TOKEN=%s", value);
 	  else
 	    continue;
 
@@ -2725,6 +2961,7 @@ cupsdSetJobState(
 	  cupsdClearString(job->auth_env + i);
 
 	cupsdClearString(&job->auth_uid);
+	cupsdClearString(&job->auth_bearer_uid);
 
        /*
 	* Remove the print file for good if we aren't preserving jobs or
@@ -4363,6 +4600,33 @@ load_job_cache(const char *filename)	/* I - job.cache filename */
     }
     else if (!_cups_strcasecmp(line, "</Job>"))
     {
+      if (job->state_value >= IPP_JSTATE_CANCELED && job->completed_time != 0) {
+        // history_time is otherwise not going to be set, and this job will live,
+        // potentially until MaxJobs is reached
+        if (job->history_time == 0)
+        {
+          if (JobHistory < INT_MAX)
+            job->history_time = job->completed_time + JobHistory;
+          else
+            job->history_time = INT_MAX;
+
+          if (job->history_time < JobHistoryUpdate || !JobHistoryUpdate)
+            JobHistoryUpdate = job->history_time;
+        }
+
+        // keeping the files is a separate thing
+        if (job->file_time == 0)
+        {
+          if (JobFiles < INT_MAX)
+            job->file_time = job->completed_time + JobFiles;
+         else
+            job->file_time = INT_MAX;
+
+          if (job->file_time < JobHistoryUpdate || !JobHistoryUpdate)
+            JobHistoryUpdate = job->file_time;
+        }
+      }
+
       cupsArrayAdd(Jobs, job);
 
       if (job->state_value <= IPP_JOB_STOPPED && cupsdLoadJob(job))

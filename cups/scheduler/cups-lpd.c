@@ -831,6 +831,7 @@ recv_print_job(
       syslog(LOG_ERR, "Unable to get printer information for \"%s\"", queue);
 
     httpClose(http);
+    http = NULL;
 
     putchar(1);
 
@@ -1199,6 +1200,7 @@ recv_print_job(
   cupsFreeOptions(num_options, options);
 
   httpClose(http);
+  http = NULL;
 
  /*
   * Clean up all temporary files and return...
@@ -1285,6 +1287,7 @@ remove_jobs(const char *dest,		/* I - Destination */
       syslog(LOG_WARNING, "Cancel of job ID %d failed: %s\n", id,
              cupsLastErrorString());
       httpClose(http);
+      http = NULL;
       return (1);
     }
     else
@@ -1292,6 +1295,7 @@ remove_jobs(const char *dest,		/* I - Destination */
   }
 
   httpClose(http);
+  http = NULL;
 
   return (0);
 }
@@ -1317,10 +1321,10 @@ send_state(const char *queue,		/* I - Destination */
 		*jobname;		/* Pointer to job-name */
   ipp_jstate_t	jobstate;		/* job-state */
   int		jobid,			/* job-id */
-		jobsize,		/* job-k-octets */
 		jobcount,		/* Number of jobs */
 		jobcopies,		/* Number of copies */
-		rank;			/* Rank of job */
+		rank,			/* Rank of job */
+                jobsize;                /* job-k-octets */
   char		rankstr[255];		/* Rank string */
   char		namestr[1024];		/* Job name string */
   char		uri[HTTP_MAX_URI];	/* Printer URI */
@@ -1556,6 +1560,7 @@ send_state(const char *queue,		/* I - Destination */
     puts("no entries");
 
   httpClose(http);
+  http = NULL;
 
   return (0);
 }
